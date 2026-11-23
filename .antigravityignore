@@ -1,0 +1,35 @@
+# Dependencies & build outputs
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+.vercel/
+
+# Test artifacts
+playwright-report/
+test-results/
+.pytest_cache/
+__pycache__/
+
+# Lockfiles & env (values must never enter agent context)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+.env
+.env.*
+!.env.example
+
+# Logs & heavy media
+*.log
+*.png
+*.jpg
+*.jpeg
+*.mp4
+*.pdf
+*.webm
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
