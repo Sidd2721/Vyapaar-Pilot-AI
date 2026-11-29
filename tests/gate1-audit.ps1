@@ -49,7 +49,11 @@ if ($LASTEXITCODE -ne 0) {
 
 # 4. Playwright e2e
 Write-Host "4. npx playwright test --reporter=line" -ForegroundColor Yellow
-$pw = npx playwright test --reporter=line 2>&1
+# Ensure no stale node processes are holding port 3000
+Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+    Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
+}
+$pw = npx playwright test --workers=1 --reporter=line 2>&1
 if ($LASTEXITCODE -ne 0) {
     $PASS = $false
     $FAILURES += "PLAYWRIGHT FAILED:`n$($pw | Select-Object -Last 20 | Out-String)"

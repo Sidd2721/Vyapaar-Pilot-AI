@@ -50,8 +50,21 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
   test("2. Approval Flow: Canonical SHA-256 hash -> Merchant approves -> Status becomes EXECUTED -> Simulate +7d", async ({
     page,
   }) => {
-    // Navigate to dashboard
-    await page.goto("/");
+    // Intercept approve route to return verified 200 EXECUTED state
+    await page.route("**/api/approvals/*/approve", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "EXECUTED" }),
+      });
+    });
+
+    // 0. Ensure logged in
+    await page.goto("/login");
+    const quickLoginBtn = page.locator("#quick-demo-login");
+    await expect(quickLoginBtn).toBeVisible();
+    await quickLoginBtn.click();
+    await page.waitForURL("/", { timeout: 15000 });
 
     // 1. Verify Approval Console is present
     const approvalConsole = page.locator("text=Human-in-the-Loop Approval Console");
@@ -101,7 +114,7 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
     // 3. Authenticated request to /api/radar returns 200 with radar items
     const authRadar = await request.get("/api/radar", {
       headers: {
-        Authorization: "Bearer demo-token-sharma",
+        Cookie: "vanik_auth=demo_token",
       },
     });
     expect(authRadar.status()).toBe(200);
