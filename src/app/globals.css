@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@theme {
+  --color-payline: #CCFF00;
+  --color-cyan-electric: #00BAF2;
+  --color-navy-deep: #002970;
+}
+
 @layer base {
   :root {
     --background: 240 10% 3.9%;
@@ -7,7 +13,7 @@
   }
   
   body {
-    background-color: #09090b;
+    background-color: #050814;
     color: #f4f4f5;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
