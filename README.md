@@ -1,6 +1,6 @@
-# VANIK (वणिक्) — Antigravity Build Kit
+# VyaparPilot AI — Explainable Agentic Business Assistant
 
-**VANIK (वणिक्, "merchant/trader")** — explainable agentic AI business assistant for merchants. This kit makes Google Antigravity build the real, deployed MVP in **≈5 hours (hard feature-freeze at 4:00)** using the contract-first 3-agent + dual-gate pipeline — **v1.1, verified twice against official docs on 2026-11-23** (see "v1.1 verified corrections" below). Full design rationale: `VANIK_AI_Business_Assistant_Research_and_System_Design_Report.md` (companion, 27 sections).
+**VyaparPilot AI** (powered by the VANIK trust engine) — explainable agentic AI business assistant for merchants. This kit makes Google Antigravity build the real, deployed MVP in **≈5 hours (hard feature-freeze at 4:00)** using the contract-first 3-agent + dual-gate pipeline — **v1.1, verified twice against official docs on 2026-11-23** (see "v1.1 verified corrections" below). Full design rationale: `VANIK_AI_Business_Assistant_Research_and_System_Design_Report.md` (companion, 27 sections).
 
 ## What's in the kit
 

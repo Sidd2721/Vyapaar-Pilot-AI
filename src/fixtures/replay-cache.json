@@ -1,0 +1,117 @@
+{
+  "queries": [
+    {
+      "trigger": "meri sales kam kyu ho rahi hai",
+      "sessionId": "a0000000-0000-0000-0000-000000000001",
+      "events": [
+        { "type": "status", "step": "Analyzing recent 7-day sales against prior week baseline..." },
+        { "type": "tool", "name": "compareSalesPeriods", "summary": "Revenue down 20.0% WoW (₹40,000 vs ₹50,000). Orders down 10.0%, AOV down 11.1%." },
+        { "type": "evidence", "node": { "id": "node-101", "kind": "metric", "title": "Revenue down 20% WoW (Orders -10%, AOV -11.1%)" } },
+        { "type": "status", "step": "Checking product-level sales breakdown..." },
+        { "type": "tool", "name": "analyzeProductSales", "summary": "Tata Tea Gold 500g volume dropped by 88% WoW (down from 140 units to 16 units)." },
+        { "type": "evidence", "node": { "id": "node-102", "kind": "observation", "title": "Tata Tea Gold volume dropped 88% WoW" } },
+        { "type": "status", "step": "Investigating inventory log for Tata Tea Gold..." },
+        { "type": "tool", "name": "checkInventoryEvents", "summary": "Stockout recorded on 2026-11-18 for Tata Tea Gold 500g lasting 4 consecutive days." },
+        { "type": "evidence", "node": { "id": "node-103", "kind": "evidence", "title": "4-day stockout logged on Tata Tea Gold" } },
+        { "type": "evidence", "node": { "id": "node-104", "kind": "hypothesis", "title": "Stockout of top SKU drove 65% of the overall revenue decline" } },
+        { "type": "status", "step": "Drafting promotional campaign to restore lost volume..." },
+        { "type": "tool", "name": "draftCampaign", "summary": "Campaign draft created for Tata Tea Gold with 5% discount (Unit Contribution ₹35, breakeven uplift 14.3% ≤ 30% cap)." },
+        { "type": "evidence", "node": { "id": "node-105", "kind": "recommendation", "title": "Launch 5% restorative promotion on Tata Tea Gold post-restock" } },
+        {
+          "type": "final",
+          "source": "replay",
+          "report": {
+            "sessionId": "a0000000-0000-0000-0000-000000000001",
+            "summary": "Aapki sales pichle hafte 20% kam hui hai. Iska mukhya kaaran Tata Tea Gold 500g ka 4 din ka stockout tha, jiski vajah se orders 10% aur volume 88% gir gaya.",
+            "claims": [
+              {
+                "text": "Total revenue fell 20.0% WoW with orders falling 10.0% and AOV dropping 11.1%.",
+                "kind": "metric",
+                "nodeRefs": ["node-101"]
+              },
+              {
+                "text": "Tata Tea Gold 500g stockout directly caused the orders and revenue dip.",
+                "kind": "causal",
+                "nodeRefs": ["node-104"]
+              },
+              {
+                "text": "Launch a 5% discount restorative offer upon inventory replenishment.",
+                "kind": "recommendation",
+                "nodeRefs": ["node-105"]
+              }
+            ],
+            "citationCompleteness": 1.0
+          }
+        }
+      ],
+      "graph": {
+        "nodes": [
+          { "id": "node-101", "kind": "metric", "title": "Revenue down 20% WoW (Orders -10%, AOV -11.1%)", "confidence": 1.0 },
+          { "id": "node-102", "kind": "observation", "title": "Tata Tea Gold volume dropped 88% WoW", "confidence": 0.95 },
+          { "id": "node-103", "kind": "evidence", "title": "4-day stockout logged on Tata Tea Gold", "confidence": 1.0 },
+          { "id": "node-104", "kind": "hypothesis", "title": "Stockout of top SKU drove 65% of the overall revenue decline", "confidence": 0.9 },
+          { "id": "node-105", "kind": "recommendation", "title": "Launch 5% restorative promotion on Tata Tea Gold post-restock", "confidence": 0.85 }
+        ],
+        "edges": [
+          { "src": "node-101", "dst": "node-104", "relation": "DECOMPOSES", "strength": 0.9 },
+          { "src": "node-102", "dst": "node-104", "relation": "SUPPORTS", "strength": 0.95 },
+          { "src": "node-103", "dst": "node-104", "relation": "SUPPORTS", "strength": 0.98 },
+          { "src": "node-104", "dst": "node-105", "relation": "LEADS_TO", "strength": 0.85 }
+        ]
+      }
+    },
+    {
+      "trigger": "why did sales dip in the evening",
+      "sessionId": "a0000000-0000-0000-0000-000000000002",
+      "events": [
+        { "type": "status", "step": "Analyzing hourly transaction distribution vs weekday baseline..." },
+        { "type": "tool", "name": "analyzeHourlySales", "summary": "Sales between 18:00 and 21:00 dropped 72% below 4-week weekday baseline." },
+        { "type": "evidence", "node": { "id": "node-201", "kind": "metric", "title": "18:00-21:00 sales -72% vs weekday baseline" } },
+        { "type": "status", "step": "Checking payment method and category performance during evening window..." },
+        { "type": "tool", "name": "compareSalesPeriods", "summary": "UPI transaction volume during 18:00-21:00 fell 84% while cash remained steady." },
+        { "type": "evidence", "node": { "id": "node-202", "kind": "observation", "title": "UPI payments collapsed 84% in evening peak" } },
+        { "type": "evidence", "node": { "id": "node-203", "kind": "hypothesis", "title": "Network gateway or UPI timeout caused evening checkout abandonment" } },
+        { "type": "evidence", "node": { "id": "node-204", "kind": "recommendation", "title": "Verify UPI soundbox / QR provider status during evening peak hours" } },
+        {
+          "type": "final",
+          "source": "replay",
+          "report": {
+            "sessionId": "a0000000-0000-0000-0000-000000000002",
+            "summary": "Shaam ko 6 se 9 baje ke beech sales 72% kam rahi. Is samay UPI payments me 84% ki giraawat aayi, jo payment gateway ya network issue ki taraf sanket karti hai.",
+            "claims": [
+              {
+                "text": "Evening sales between 18:00 and 21:00 fell 72% below 4-week baseline.",
+                "kind": "metric",
+                "nodeRefs": ["node-201"]
+              },
+              {
+                "text": "UPI payment gateway disruptions caused the drop in completed evening transactions.",
+                "kind": "causal",
+                "nodeRefs": ["node-203"]
+              },
+              {
+                "text": "Check UPI soundbox connectivity and provide backup QR code for evening peak.",
+                "kind": "recommendation",
+                "nodeRefs": ["node-204"]
+              }
+            ],
+            "citationCompleteness": 1.0
+          }
+        }
+      ],
+      "graph": {
+        "nodes": [
+          { "id": "node-201", "kind": "metric", "title": "18:00-21:00 sales -72% vs weekday baseline", "confidence": 0.98 },
+          { "id": "node-202", "kind": "observation", "title": "UPI payments collapsed 84% in evening peak", "confidence": 0.92 },
+          { "id": "node-203", "kind": "hypothesis", "title": "Network gateway or UPI timeout caused evening checkout abandonment", "confidence": 0.88 },
+          { "id": "node-204", "kind": "recommendation", "title": "Verify UPI soundbox / QR provider status during evening peak hours", "confidence": 0.85 }
+        ],
+        "edges": [
+          { "src": "node-201", "dst": "node-203", "relation": "DECOMPOSES", "strength": 0.88 },
+          { "src": "node-202", "dst": "node-203", "relation": "SUPPORTS", "strength": 0.94 },
+          { "src": "node-203", "dst": "node-204", "relation": "LEADS_TO", "strength": 0.85 }
+        ]
+      }
+    }
+  ]
+}

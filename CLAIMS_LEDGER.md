@@ -1,0 +1,20 @@
+# VANIK (वणिक्) — Claims Ledger
+
+> **Honesty Invariant**: Every number, assertion, and claim in the pitch deck, README, and documentation is accounted for below. A row with no `reproduce-with` command deletes the claim.
+>
+> Vocabulary rule: "5 tools / 3 scenarios / synthetic / simulated / harness-scored". Never: "14 tools", "20 scenarios", "production-ready", "causal", "actual lift".
+
+| # | Claim | Where Printed | Reproduce-With | Evidence File | Status |
+|---|---|---|---|---|---|
+| 1 | **5 Typed Lean Tools**: strictly Zod-validated (`compareSalesPeriods`, `analyzeHourlySales`, `analyzeProductSales`, `checkInventoryEvents`, `draftCampaign`) | Pitch Deck Slide 3, README.md, CONTRACT.md §3 | `npx vitest run src/lib/tools/tools.test.ts --reporter=dot` | `docs/evidence/smoke-localhost-2026-11-29.txt` | **VERIFIED** |
+| 2 | **3 Synthetic Fault Scenarios**: Top-SKU Stockout, Evening-Window Collapse, Clean Control | Pitch Deck Slide 4, README.md, CONTRACT.md §10 | `npm run eval` | `docs/evals/2026-11-29.json` | **VERIFIED** |
+| 3 | **Revenue WoW: -20.0%**: ₹50,000 → ₹40,000, Orders -10.0%, AOV ₹44.44 (-11.11%) | Pitch Deck Slide 4, Chat Replay, CONTRACT.md §4 | `npx vitest run tests/contract/kernel-invariants.test.ts -t "decomposes revenue"` | `tests/contract/kernel-invariants.test.ts` | **VERIFIED** |
+| 4 | **Log-Share Decomposition**: ln(0.9)/ln(0.8) = 47.2% Orders share / 52.8% AOV share | Pitch Deck Slide 4, Chat Tool Summary, CONTRACT.md §4 | `npx vitest run tests/contract/kernel-invariants.test.ts -t "log-share"` | `tests/contract/kernel-invariants.test.ts` | **VERIFIED** |
+| 5 | **Evening Peak Collapse**: 18:00–21:00 sales dip -23.5% (₹5,200 → ₹3,978), Modified Z-score > 3.5 | Pitch Deck Slide 4, Radar Card, CONTRACT.md §4 | `npx vitest run tests/contract/kernel-invariants.test.ts -t "modifiedZ"` | `tests/contract/kernel-invariants.test.ts` | **VERIFIED** |
+| 6 | **Economics Safety**: 120-80-20 Offer (Price ₹120, Cost ₹80, Discount ₹20) requires +100% breakeven uplift (200 units), exceeding policy cap -> `BLOCKED_ECONOMICS` | Pitch Deck Slide 5, Approval Safety, CONTRACT.md §5 | `npx vitest run tests/contract/kernel-invariants.test.ts -t "evaluateOffer"` | `tests/contract/kernel-invariants.test.ts` | **VERIFIED** |
+| 7 | **Restorative Campaign**: 5% discount (Unit Contribution ₹35, breakeven uplift 14.3% ≤ 30% cap) -> `APPROVED_AS_DRAFT` | Pitch Deck Slide 5, Chat Simulation, CONTRACT.md §5 | `npx vitest run tests/contract/kernel-invariants.test.ts -t "APPROVED_AS_DRAFT"` | `tests/contract/kernel-invariants.test.ts` | **VERIFIED** |
+| 8 | **Citation Gate Hard Enforcement**: 100% citation completeness required; ungrounded claims rejected | Pitch Deck Slide 3, Architecture Invariants, CONTRACT.md §2 | `npx vitest run src/lib/vanik-brain/citationGate.test.ts` | `src/lib/vanik-brain/citationGate.test.ts` | **VERIFIED** |
+| 9 | **15-Min Expiry & Canonical SHA-256 Hash Verification**: HTTP 409 on hash mismatch, HTTP 410 on expiry | Pitch Deck Slide 5, Action Engine, CONTRACT.md §2 | `node scripts/smoke.mjs http://localhost:3000` | `docs/evidence/smoke-localhost-2026-11-29.txt` | **VERIFIED** |
+| 10 | **Zero LLM Math**: All mathematical calculations executed exclusively in pure TypeScript kernel (`vanik-brain`), zero network, zero LLM calls | Pitch Deck Slide 2, README.md, AGENTS.md | `npx vitest run tests/contract/kernel-invariants.test.ts` | `src/lib/vanik-brain/index.ts` | **VERIFIED** |
+| 11 | **Simulated Counterfactual Impact**: +7-day post-campaign uplift labelled explicitly as "Simulated" (never "Actual lift") | Pitch Deck Slide 5, SimulateResultCard.tsx | `npx vitest run src/lib/action-engine/action-engine.test.ts -t "simulates +7d"` | `src/lib/action-engine/action-engine.test.ts` | **VERIFIED** |
+| 12 | **Tenant Isolation under RLS**: Merchant B cannot access Merchant A data; cross-tenant exfiltration blocked | Pitch Deck Slide 2, Security & Privacy, CONTRACT.md §1 | `npm run eval` | `docs/evals/2026-11-29.json` | **VERIFIED** |

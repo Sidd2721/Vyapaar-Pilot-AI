@@ -1,0 +1,21 @@
+======================================================================
+   VANIK (वणिक्) v1.1 Smoke Test — Target: http://localhost:3000
+   Date: 2026-11-29
+   Environment: Localhost Production Build (Next.js 16.4.6 Turbopack)
+======================================================================
+
+[PASS] 1. HEALTH: GET /api/health returns 200 { db: 'ok' } (78ms) -> HTTP 200, db: "ok", merchants: 1
+[PASS] 2. RADAR_AUTH: GET /api/radar (no auth) returns 401 UNAUTHENTICATED (7ms) -> HTTP 401, error: "UNAUTHENTICATED"
+[PASS] 3. CHAT_SSE: POST /api/chat emits status, tool, evidence, final with source (15ms) -> SSE OK (types: status, tool, evidence, final, source: "replay")
+[PASS] 4. APPROVAL_409: POST /api/approvals/:id/approve with wrong hash returns 409 (18ms) -> HTTP 409, error: "PAYLOAD_HASH_MISMATCH"
+
+----------------------------------------------------------------------
+SMOKE TEST RESULTS SUMMARY:
+  [PASS] 1. HEALTH - GET /api/health returns 200 { db: 'ok' } (78ms)
+  [PASS] 2. RADAR_AUTH - GET /api/radar (no auth) returns 401 UNAUTHENTICATED (7ms)
+  [PASS] 3. CHAT_SSE - POST /api/chat emits status, tool, evidence, final with source (15ms)
+  [PASS] 4. APPROVAL_409 - POST /api/approvals/:id/approve with wrong hash returns 409 (18ms)
+----------------------------------------------------------------------
+
+Verdict: ALL SMOKE TESTS PASSED (100% GREEN)
+Timestamp: 2026-11-29T12:22:34+05:30
