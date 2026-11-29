@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Lock, CheckCircle2, AlertCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { SHOWCASE_METRICS } from "@/fixtures/showcaseFixtures";
 
 export function HeroSection() {

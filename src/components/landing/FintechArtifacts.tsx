@@ -1,6 +1,6 @@
 "use client";
 
-import { QrCode, Volume2, Shield, Smartphone } from "lucide-react";
+import { QrCode, Volume2 } from "lucide-react";
 
 export function FintechArtifacts() {
   return (
@@ -14,33 +14,33 @@ export function FintechArtifacts() {
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-bold text-white text-base">Vyapar Voice Gateway</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#00BAF2]/10 text-[#00BAF2] border border-[#00BAF2]/20">
-              Hindi • Hinglish
+            <h3 className="font-bold text-white text-base">Instant Audio Settlement</h3>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              Active
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Accepts speech questions directly from the counter. Transcribed and audited with zero audio storage.
+            Real-time Hindi & English voice confirm for UPI Soundbox transactions with zero drift.
           </p>
         </div>
       </div>
 
-      {/* QR Artifact */}
+      {/* QR & UPI Artifact */}
       <div className="relative p-6 rounded-3xl bg-slate-900/40 border border-slate-800 backdrop-blur-md flex items-center gap-5 hover:border-slate-700 transition-all">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#002970] to-[#00BAF2] p-1 flex items-center justify-center shrink-0">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#CCFF00] via-[#00BAF2] to-[#002970] p-1 flex items-center justify-center shrink-0">
           <div className="w-full h-full bg-slate-950 rounded-xl flex items-center justify-center">
             <QrCode className="w-7 h-7 text-[#00BAF2]" />
           </div>
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-bold text-white text-base">UPI Dynamic Offer Desk</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#CCFF00]/10 text-[#CCFF00] border border-[#CCFF00]/20">
-              Instant Push
+            <h3 className="font-bold text-white text-base">All-in-One Dynamic QR</h3>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#00BAF2]/10 text-[#00BAF2] border border-[#00BAF2]/20">
+              Verified
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Approved campaign discounts immediately publish to dynamic storefront QR displays without app reload.
+            Sub-second settlement confirmation with automated merchant session association.
           </p>
         </div>
       </div>
