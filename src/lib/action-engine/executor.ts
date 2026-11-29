@@ -162,8 +162,6 @@ function executeMemoryApproval(
   // Recompute hash from stored payload
   const computedHash = canonicalPayloadHash(approval.payload);
   if (computedHash !== approval.payloadHash || providedHash !== computedHash) {
-    approval.status = "FAILED";
-    approval.failureReason = "PAYLOAD_HASH_MISMATCH";
     return { code: 409, error: "PAYLOAD_HASH_MISMATCH" };
   }
 
@@ -570,3 +568,4 @@ export async function simulate7dCampaign(
     summary: `Simulation for next 7 days indicates +${simulatedUpliftPct}% volume uplift, successfully exceeding the +${targetUpliftPct}% breakeven threshold with ₹${incrementalRevenue.toLocaleString("en-IN")} incremental revenue.`,
   };
 }
+
