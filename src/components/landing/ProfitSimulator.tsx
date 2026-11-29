@@ -2,11 +2,11 @@
 
 import { useState, useMemo } from "react";
 import { evaluateOffer } from "@/lib/vanik-brain";
-import { ShieldAlert, ShieldCheck, HelpCircle, ArrowUpRight } from "lucide-react";
+import { ShieldAlert, ShieldCheck } from "lucide-react";
 
 export function ProfitSimulator() {
-  const [price, setPrice] = useState<number>(120);
-  const [unitCost, setUnitCost] = useState<number>(80);
+  const price = 120;
+  const unitCost = 80;
   const [discount, setDiscount] = useState<number>(10);
   const baselineUnits = 100;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Shield, Sparkles, Check, Lock, Cpu, Database } from "lucide-react";
+import { Shield, Sparkles, Cpu, Database, Lock } from "lucide-react";
 
 export function TrustStrip() {
   const points = [
