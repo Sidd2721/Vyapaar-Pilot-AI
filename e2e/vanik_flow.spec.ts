@@ -15,7 +15,7 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
     await quickLoginBtn.click();
 
     // 3. Verify redirection to Cockpit Dashboard
-    await page.waitForURL("/", { timeout: 15000 });
+    await page.waitForURL("/demo", { timeout: 15000 });
     await expect(page.locator("header")).toContainText("VyaparPilot AI");
     await expect(page.locator("header")).toContainText("Chai Point");
 
@@ -64,7 +64,7 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
     const quickLoginBtn = page.locator("#quick-demo-login");
     await expect(quickLoginBtn).toBeVisible();
     await quickLoginBtn.click();
-    await page.waitForURL("/", { timeout: 15000 });
+    await page.waitForURL("/demo", { timeout: 15000 });
 
     // 1. Verify Approval Console is present
     const approvalConsole = page.locator("text=Human-in-the-Loop Approval Console");
@@ -121,5 +121,25 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
     const authJson = await authRadar.json();
     expect(Array.isArray(authJson.items)).toBe(true);
     expect(authJson.items.length).toBeGreaterThan(0);
+  });
+
+  test("4. Profit Simulator: d=20 triggers BLOCKED_ECONOMICS and +100.0% breakeven", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("#simulator")).toBeVisible();
+    const preset20Btn = page.locator("#preset-discount-20");
+    await preset20Btn.click();
+    await expect(page.locator("#verdict-badge")).toContainText("BLOCKED_ECONOMICS");
+    await expect(page.locator("#breakeven-uplift")).toContainText("+100.0%");
+    await expect(page.locator("#unit-contribution")).toContainText("₹20");
+
+    // Save screenshot to docs/evidence and artifact directory
+    await page.locator("#simulator").screenshot({
+      path: "docs/evidence/profit-simulator-blocked-d20.png",
+    });
+    await page.locator("#simulator").screenshot({
+      path: "C:/Users/avadu/.gemini/antigravity/brain/1534ac94-fe3b-42ad-a595-2acb0bc3d331/screenshots/profit-simulator-blocked-d20.png",
+    });
   });
 });

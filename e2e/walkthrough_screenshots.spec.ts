@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import path from "path";
 
 const ARTIFACT_SCREENSHOTS_DIR =
-  "C:/Users/avadu/.gemini/antigravity/brain/51e0e875-6ad2-4567-9801-342ed4fbc8e5/screenshots";
+  "C:/Users/avadu/.gemini/antigravity/brain/1534ac94-fe3b-42ad-a595-2acb0bc3d331/screenshots";
 
 test.describe("VANIK Walkthrough Proof Screenshots", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -40,7 +40,7 @@ test.describe("VANIK Walkthrough Proof Screenshots", () => {
     // 2. Click Quick Demo Login
     const quickLoginBtn = page.locator("#quick-demo-login");
     await quickLoginBtn.click();
-    await page.waitForURL("/", { timeout: 15000 });
+    await page.waitForURL("/demo", { timeout: 15000 });
     await page.waitForLoadState("networkidle");
 
     // 3. Cockpit Overview Screenshot

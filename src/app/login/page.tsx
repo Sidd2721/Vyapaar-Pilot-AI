@@ -15,7 +15,7 @@ export default function LoginPage() {
       document.cookie = "vanik_auth=demo_token; path=/; max-age=86400";
     }
     if (typeof window !== "undefined") {
-      window.location.href = "/";
+      window.location.href = "/demo";
     }
   };
 

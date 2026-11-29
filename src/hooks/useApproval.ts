@@ -1,5 +1,7 @@
 "use client";
 
+import confetti from "canvas-confetti";
+
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   ApprovalRecord,
@@ -61,6 +63,11 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
       if (res.ok) {
         setApproval((prev) => (prev ? { ...prev, status: "EXECUTED" } : prev));
         setActionSuccess("Campaign approved and scheduled in Action Engine! Audit entry created.");
+        try {
+          confetti({ particleCount: 50, spread: 60 });
+        } catch {
+          // Ignore in non-browser/canvas environments
+        }
       } else if (res.status === 409) {
         setActionError("Security Conflict (409): Canonical payload hash mismatch! Precondition tampered.");
       } else if (res.status === 410) {

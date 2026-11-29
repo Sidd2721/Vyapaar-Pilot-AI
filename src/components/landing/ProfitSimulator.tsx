@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { evaluateOffer } from "@/lib/vanik-brain";
+import { evaluateOffer } from "@/lib/vanik-brain/evaluateOffer";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 
 export function ProfitSimulator() {

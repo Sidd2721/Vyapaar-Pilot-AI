@@ -1,7 +1,7 @@
 /**
  * Showcase / Landing display fixtures
  * Explicitly tagged with "sample data" to preserve absolute honesty (Gate F6).
- * No hard-coded mock IDs (#A-942, 8b4e...92c).
+ * No hard-coded arbitrary mock IDs.
  */
 
 export interface ShowcaseMetric {
