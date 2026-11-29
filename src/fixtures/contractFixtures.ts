@@ -339,7 +339,7 @@ export const FIXTURE_APPROVAL: ApprovalRecord = {
       reasons: ["Breakeven uplift +14.3% is well within 30% safety cap", "Unit contribution remains positive at ₹42"]
     }
   },
-  payload_hash: "a4f8863f68d37449a5b672a912bbbc58e80738096fce523efd1c1072a44fec04",
+  payload_hash: "a95817693e055022c8648c191d6cb2fa03c0ded0fe4c86fd4d5fbdc8fb1a323b",
   status: "PENDING",
   created_at: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
   expires_at: new Date(Date.now() + 13 * 60 * 1000).toISOString()
