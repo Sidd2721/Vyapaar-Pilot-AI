@@ -5,6 +5,7 @@ import { ChatContainer } from "@/components/chat/ChatContainer";
 import { EvidencePanel } from "@/components/evidence/EvidencePanel";
 import { GrowthRadar } from "@/components/radar/GrowthRadar";
 import { ApprovalConsole } from "@/components/approvals/ApprovalConsole";
+import { MobileActionDrawer } from "@/components/layout/MobileActionDrawer";
 import { EvidenceNode } from "@/fixtures/contractFixtures";
 
 export default function DashboardPage() {
@@ -98,6 +99,9 @@ export default function DashboardPage() {
           <ApprovalConsole />
         </div>
       </div>
+
+      {/* Floating Action Drawer for Mobile/Tablet */}
+      <MobileActionDrawer />
     </div>
   );
 }

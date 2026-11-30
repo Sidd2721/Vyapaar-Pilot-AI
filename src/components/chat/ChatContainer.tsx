@@ -118,6 +118,30 @@ export function ChatContainer({
           onTriggerReplay={triggerReplayFallback}
         />
 
+        {/* Streaming Shimmer Skeleton & Pulsing Cursor */}
+        {isStreaming && (
+          <div className="flex w-full justify-start mb-3">
+            <div className="max-w-[85%] rounded-2xl rounded-bl-xs px-4 py-3 bg-zinc-900/90 border border-zinc-800 shadow-sm space-y-2">
+              <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+                <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
+                <span className="font-semibold text-zinc-300">VyaparPilot AI</span>
+                <span className="text-[10px] text-zinc-500 font-mono">streaming analysis...</span>
+              </div>
+              <div className="space-y-1.5 pt-1">
+                <div className="h-2.5 w-48 bg-zinc-800/80 rounded animate-pulse" />
+                <div className="h-2.5 w-64 bg-zinc-800/60 rounded animate-pulse" />
+                <div className="h-2.5 w-36 bg-zinc-800/40 rounded animate-pulse" />
+              </div>
+              <div className="flex items-center gap-1.5 pt-0.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-bounce [animation-delay:-0.3s]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-bounce [animation-delay:-0.15s]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-bounce" />
+                <span className="inline-block w-1.5 h-3.5 bg-[#CCFF00] animate-pulse ml-1" />
+              </div>
+            </div>
+          </div>
+        )}
+
         <div ref={messagesEndRef} />
       </div>
 
