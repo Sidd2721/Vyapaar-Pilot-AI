@@ -1,0 +1,98 @@
+"use client";
+
+import React, { memo } from "react";
+import { Handle, Position, NodeProps } from "@xyflow/react";
+
+export interface CustomEvidenceNodeData {
+  id: string;
+  title: string;
+  kind: "metric" | "observation" | "hypothesis" | "evidence" | "assumption" | "recommendation";
+  confidence?: number;
+  metricValue?: string;
+  isRootCause?: boolean;
+}
+
+export const CustomEvidenceNode = memo(function CustomEvidenceNode({
+  data,
+  selected,
+}: NodeProps & { data: CustomEvidenceNodeData }) {
+  const { title, kind, confidence, metricValue, isRootCause, id } = data;
+
+  const kindBadgeClass = (() => {
+    switch (kind) {
+      case "metric":
+        return "bg-cyan-500/15 text-[#00BAF2] border-cyan-500/30";
+      case "hypothesis":
+      case "assumption":
+        return "bg-amber-500/15 text-amber-400 border-amber-500/30";
+      case "recommendation":
+        return "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+      default:
+        return "bg-zinc-800 text-zinc-400 border-zinc-700";
+    }
+  })();
+
+  const confidencePct = confidence !== undefined ? Math.round(confidence * 100) : 85;
+
+  return (
+    <div
+      data-testid="evidence-flow-node"
+      data-node-id={id}
+      className={`relative w-56 rounded-xl bg-zinc-900/95 border p-3 shadow-lg backdrop-blur-sm transition-all text-left ${
+        selected
+          ? "border-[#CCFF00] ring-2 ring-[#CCFF00]/80 shadow-[#CCFF00]/10"
+          : isRootCause
+          ? "border-rose-500/60 ring-2 ring-rose-500/40"
+          : "border-zinc-800 hover:border-zinc-700"
+      }`}
+    >
+      <Handle
+        type="target"
+        position={Position.Top}
+        className="w-2.5 h-2.5 !bg-zinc-600 border border-zinc-900"
+      />
+
+      <div className="flex items-center justify-between gap-1 mb-1.5">
+        <span
+          className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold uppercase tracking-wider border ${kindBadgeClass}`}
+        >
+          {kind}
+        </span>
+        {isRootCause && (
+          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse">
+            ROOT CAUSE
+          </span>
+        )}
+        {metricValue && !isRootCause && (
+          <span className="text-[10px] font-mono text-zinc-300 font-semibold truncate">
+            {metricValue}
+          </span>
+        )}
+      </div>
+
+      <div className="text-xs font-medium text-zinc-100 line-clamp-2 leading-snug mb-2">
+        {title}
+      </div>
+
+      <div className="space-y-1 pt-1.5 border-t border-zinc-800/80">
+        <div className="flex items-center justify-between text-[10px] text-zinc-400 font-mono">
+          <span>Confidence</span>
+          <span className="text-zinc-300 font-semibold">{confidencePct}%</span>
+        </div>
+        <div className="h-1 w-full bg-zinc-800 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-blue-500 to-[#CCFF00] rounded-full transition-all"
+            style={{ width: `${confidencePct}%` }}
+          />
+        </div>
+      </div>
+
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        className="w-2.5 h-2.5 !bg-zinc-600 border border-zinc-900"
+      />
+    </div>
+  );
+});
+CustomEvidenceNode.displayName = "CustomEvidenceNode";

@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { evaluateOffer } from "@/lib/vanik-brain/evaluateOffer";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { ProfitCurveChart } from "./ProfitCurveChart";
 
 export function ProfitSimulator() {
   const [price] = useState<number>(120);
@@ -203,6 +204,14 @@ export function ProfitSimulator() {
           </div>
         </div>
       </div>
+
+      {/* Recharts Profit Frontier & Elasticity Curve */}
+      <ProfitCurveChart
+        price={price}
+        unitCost={unitCost}
+        currentDiscount={discount}
+        baselineUnits={baselineUnits}
+      />
     </section>
   );
 }

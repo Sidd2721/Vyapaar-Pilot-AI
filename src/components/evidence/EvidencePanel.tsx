@@ -1,13 +1,25 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { useEvidenceGraph } from "@/hooks/useEvidenceGraph";
 import { EvidenceNode } from "@/fixtures/contractFixtures";
-import { EvidenceNodeCard } from "@/components/evidence/EvidenceNodeCard";
 import { DecompositionChart } from "@/components/evidence/DecompositionChart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+
+const EvidenceFlowCanvas = dynamic(
+  () => import("./flow/EvidenceFlowCanvas"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-[420px] rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 flex items-center justify-center text-xs text-zinc-400 animate-pulse">
+        Loading interactive DAG canvas...
+      </div>
+    ),
+  }
+);
 
 interface EvidencePanelProps {
   sessionId: string | null;
@@ -131,7 +143,28 @@ export function EvidencePanel({
         {/* Recharts Visual Decomposition Section */}
         <DecompositionChart decomposition={decomposition} />
 
-        {/* Selected Node Inspector (if any selected) */}
+        {/* Interactive DAG Canvas */}
+        <div className="space-y-2">
+          <div className="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex items-center justify-between gap-2">
+            <span>Causal DAG ({filteredNodes.length} Nodes)</span>
+            <span className="text-[10px] text-zinc-500 font-normal">Click node to inspect details</span>
+          </div>
+
+          {filteredNodes.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-zinc-800 p-8 text-center text-xs text-zinc-500">
+              No evidence nodes match the selected filter.
+            </div>
+          ) : (
+            <EvidenceFlowCanvas
+              nodes={filteredNodes}
+              edges={connectedEdges}
+              selectedNodeId={activeSelectedId}
+              onSelectNode={handleSelect}
+            />
+          )}
+        </div>
+
+        {/* Selected Node Inspector Drawer/Card */}
         {activeSelectedNode && (
           <Card className="border-blue-500/50 bg-blue-950/15">
             <CardHeader className="pb-2">
@@ -213,29 +246,6 @@ export function EvidencePanel({
             </CardContent>
           </Card>
         )}
-
-        {/* Nodes Grid / List */}
-        <div className="space-y-2.5">
-          <div className="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex items-center justify-between gap-2">
-            <span>Graph Nodes ({filteredNodes.length})</span>
-            <span className="text-[10px] text-zinc-500 font-normal">Click node to inspect edges</span>
-          </div>
-
-          {filteredNodes.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-zinc-800 p-8 text-center text-xs text-zinc-500">
-              No evidence nodes match the selected filter.
-            </div>
-          ) : (
-            filteredNodes.map((node) => (
-              <EvidenceNodeCard
-                key={node.id}
-                node={node}
-                isSelected={node.id === activeSelectedId}
-                onSelect={handleSelect}
-              />
-            ))
-          )}
-        </div>
       </div>
     </div>
   );
