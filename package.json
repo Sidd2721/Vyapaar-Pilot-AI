@@ -22,6 +22,7 @@
     "@google/genai": "^0.2.0",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.48.0",
+    "@xyflow/react": "^13.0.3",
     "ai": "^4.0.0",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
