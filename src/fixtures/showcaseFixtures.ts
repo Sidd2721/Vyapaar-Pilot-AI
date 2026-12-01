@@ -34,7 +34,7 @@ export const SHOWCASE_METRICS: ShowcaseMetric[] = [
     id: "metric-margin",
     label: "Gross Unit Margin (Sample)",
     value: "33.4%",
-    change: "Protected by VanikBrain",
+    change: "Protected by vanik-brain kernel",
     positive: true,
     isSample: true,
   },

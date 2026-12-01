@@ -7,6 +7,7 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  CartesianGrid,
   ResponsiveContainer,
   ReferenceLine,
   ReferenceArea,
@@ -38,12 +39,12 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
   const isApproved = data.verdict === "APPROVED_AS_DRAFT";
 
   return (
-    <div className="rounded-lg bg-zinc-950 border border-zinc-800 p-2.5 shadow-xl text-xs space-y-1">
-      <div className="font-semibold text-zinc-200">Discount: ₹{data.discount}</div>
+    <div className="rounded-lg bg-[#050814] border border-slate-800 p-2.5 shadow-xl text-xs space-y-1">
+      <div className="font-semibold text-slate-200 tabular-nums">Discount: ₹{data.discount}</div>
       <div className="flex items-center gap-2">
-        <span className="text-zinc-400">Required Uplift:</span>
+        <span className="text-slate-400">Required Uplift:</span>
         <span
-          className={`font-mono font-bold ${
+          className={`font-mono font-bold tabular-nums ${
             isApproved ? "text-emerald-400" : "text-rose-400"
           }`}
         >
@@ -51,10 +52,10 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-zinc-400">Unit Contribution:</span>
-        <span className="font-mono text-zinc-200 font-bold">₹{data.unitContribution}</span>
+        <span className="text-slate-400">Unit Contribution:</span>
+        <span className="font-mono text-slate-200 font-bold tabular-nums">₹{data.unitContribution}</span>
       </div>
-      <div className="pt-1 border-t border-zinc-800 text-[10px]">
+      <div className="pt-1 border-t border-slate-800 text-[10px]">
         <span
           className={`px-1.5 py-0.5 rounded font-mono font-semibold ${
             isApproved
@@ -105,21 +106,21 @@ export function ProfitCurveChart({
   }, [price, unitCost, baselineUnits]);
 
   return (
-    <div className="w-full mt-6 p-4 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-3">
+    <div className="w-full mt-6 p-5 rounded-2xl bg-[#0B1120]/90 border border-slate-800/90 space-y-3 shadow-xl">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+          <h4 className="text-xs font-semibold text-slate-200 uppercase tracking-wider">
             Profit Frontier &amp; Elasticity Curve
           </h4>
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-[11px] text-slate-400 mt-0.5">
             Breakeven volume uplift required to prevent profit erosion across discount depths.
           </p>
         </div>
         <div className="flex items-center gap-3 text-[10px] font-mono">
-          <span className="flex items-center gap-1 text-emerald-400">
+          <span className="flex items-center gap-1.5 text-emerald-400">
             <span className="h-2 w-2 rounded-full bg-emerald-500" /> Safe Zone (≤30%)
           </span>
-          <span className="flex items-center gap-1 text-rose-400">
+          <span className="flex items-center gap-1.5 text-rose-400">
             <span className="h-2 w-2 rounded-full bg-rose-500" /> Loss Zone (&gt;30%)
           </span>
         </div>
@@ -127,18 +128,20 @@ export function ProfitCurveChart({
 
       <div className="w-full h-56">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 10, right: 15, left: -15, bottom: 0 }}>
-            <ReferenceArea y1={0} y2={30} fill="#10b981" fillOpacity={0.06} />
-            <ReferenceArea y1={30} y2={120} fill="#f43f5e" fillOpacity={0.06} />
+          <LineChart data={chartData} margin={{ top: 10, right: 15, left: -10, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+            <ReferenceArea y1={0} y2={30} fill="#10b981" fillOpacity={0.07} />
+            <ReferenceArea y1={30} y2={120} fill="#f43f5e" fillOpacity={0.07} />
             <XAxis
               dataKey="discount"
-              stroke="#52525b"
+              stroke="#64748b"
               fontSize={10}
               tickLine={false}
+              ticks={[0, 5, 10, 15, 20, 25, 30, 35]}
               tickFormatter={(v) => `₹${v}`}
             />
             <YAxis
-              stroke="#52525b"
+              stroke="#64748b"
               fontSize={10}
               domain={[0, 120]}
               tickLine={false}
@@ -149,7 +152,7 @@ export function ProfitCurveChart({
               y={30}
               stroke="#f43f5e"
               strokeDasharray="3 3"
-              strokeWidth={1}
+              strokeWidth={1.5}
             />
             <ReferenceLine
               x={currentDiscount}
@@ -160,7 +163,7 @@ export function ProfitCurveChart({
               type="monotone"
               dataKey="uplift"
               stroke="#00BAF2"
-              strokeWidth={2}
+              strokeWidth={2.5}
               dot={false}
               activeDot={{ r: 4, fill: "#CCFF00" }}
             />
@@ -168,7 +171,7 @@ export function ProfitCurveChart({
         </ResponsiveContainer>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 pt-2 border-t border-zinc-800/80">
+      <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 tabular-nums">
         <span className="text-[#00BAF2]">capacity boundary: ₹9.23 at 30% cap</span>
         <span>Current: ₹{currentDiscount} discount</span>
       </div>

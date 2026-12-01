@@ -30,53 +30,53 @@ export function EvidenceNodeCard({ node, isSelected, onSelect }: EvidenceNodeCar
       onClick={() => onSelect?.(node.id)}
       className={`group cursor-pointer rounded-xl border p-3 sm:p-4 transition-all ${
         isSelected
-          ? "border-blue-500 bg-blue-950/20 shadow-md shadow-blue-500/10 ring-1 ring-blue-500/50"
-          : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-700 hover:bg-zinc-900"
+          ? "border-[#CCFF00] bg-[#0B1120] shadow-md shadow-[#CCFF00]/10 ring-1 ring-[#CCFF00]/50"
+          : "border-slate-800/90 bg-[#0B1120]/80 hover:border-[#00BAF2]/50 hover:bg-[#0B1120]"
       }`}
     >
       {/* Badges & Meta */}
-      <div className="flex items-center justify-between gap-2 mb-2">
+      <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap">
           {isHypothesis && <Badge variant="hypothesis">Hypothesis</Badge>}
           {isFact && <Badge variant="fact">Audited Fact</Badge>}
           {isRecommendation && <Badge variant="success">Action Plan</Badge>}
-          <Badge variant="outline" className="text-[10px] text-zinc-400 font-mono">
+          <Badge variant="outline" className="text-[10px] text-slate-400 font-mono">
             {node.kind}
           </Badge>
         </div>
 
         {/* Confidence Band: Always "Likely" gradient, never "Certain" */}
-        <Badge variant="likely">
+        <Badge variant="likely" className="tabular-nums">
           ✦ {confidenceLabel} ({Math.round((node.confidence ?? 0.85) * 100)}%)
         </Badge>
       </div>
 
       {/* Node Title */}
-      <h4 className="text-sm font-semibold text-zinc-100 group-hover:text-blue-300 transition-colors leading-snug">
+      <h4 className="text-sm font-semibold text-slate-100 group-hover:text-[#00BAF2] transition-colors leading-snug">
         {node.title}
       </h4>
 
       {/* Provenance Footer */}
       {node.provenance && (
-        <div className="mt-2.5 pt-2 border-t border-zinc-800/60 space-y-1.5">
-          <div className="flex items-center justify-between text-[10px] text-zinc-400">
+        <div className="mt-2.5 pt-2 border-t border-slate-800/80 space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] text-slate-400">
             <span className="flex items-center gap-1">
-              <span className="text-zinc-500">Source:</span>
-              <span className="font-mono text-zinc-300">{node.provenance.source || "Database"}</span>
+              <span className="text-slate-500">Source:</span>
+              <span className="font-mono text-slate-300">{node.provenance.source || "Database"}</span>
             </span>
             {node.provenance.query && (
-              <span className="font-mono text-zinc-400 truncate max-w-[140px]">
+              <span className="font-mono text-slate-400 truncate max-w-[140px]">
                 tool: {node.provenance.query}
               </span>
             )}
           </div>
 
           {/* Audited SQL SHA-256 and Analysis Window */}
-          <div className="flex items-center justify-between text-[10px] text-zinc-400 font-mono bg-zinc-950/70 p-1.5 rounded border border-zinc-800/70">
+          <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono bg-[#050814]/80 p-1.5 rounded border border-slate-800/80">
             <span className="text-emerald-400 truncate max-w-[150px]">
               sha256: {(node.provenance.sqlSha256 || "9a2f7c3e1b8d4e5f").substring(0, 12)}...
             </span>
-            <span className="text-zinc-400 text-[9px] truncate max-w-[140px]">
+            <span className="text-slate-400 text-[9px] truncate max-w-[140px]">
               {node.provenance.window || "Last 7d vs Prior 7d"}
             </span>
           </div>

@@ -4,19 +4,88 @@
   --color-payline: #CCFF00;
   --color-cyan-electric: #00BAF2;
   --color-navy-deep: #002970;
+  --color-obsidian: #050814;
+  --color-surface: #0B1120;
 }
 
 @layer base {
   :root {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
+    --background: 228 60% 5%;
+    --foreground: 210 40% 98%;
   }
-  
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
   body {
     background-color: #050814;
-    color: #f4f4f5;
+    color: #f1f5f9;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+}
+
+/* Subtle architectural grid backdrop */
+.bg-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Smooth fade-in for dynamic cards and tooltips */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out forwards;
+}
+
+/* Custom range slider for Profit Simulator */
+input[type="range"].vanik-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  background: #1e293b;
+  outline: none;
+}
+
+input[type="range"].vanik-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #CCFF00;
+  border: 2px solid #050814;
+  box-shadow: 0 0 10px rgba(204, 255, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="range"].vanik-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 14px rgba(204, 255, 0, 0.65);
+}
+
+input[type="range"].vanik-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #CCFF00;
+  border: 2px solid #050814;
+  box-shadow: 0 0 10px rgba(204, 255, 0, 0.45);
+  cursor: pointer;
 }
 
 /* Custom scrollbar */
@@ -30,12 +99,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #1e293b;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #334155;
 }
 
 /* Hide scrollbar for clean chips */

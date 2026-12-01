@@ -8,10 +8,10 @@ export function Badge({ className = "", variant = "default", ...props }: BadgePr
   const baseClasses = "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tracking-wide transition-colors";
   
   const variantClasses = {
-    default: "bg-blue-600/10 text-blue-400 border border-blue-500/30",
-    secondary: "bg-zinc-800 text-zinc-300 border border-zinc-700",
+    default: "bg-[#00BAF2]/10 text-[#00BAF2] border border-[#00BAF2]/30",
+    secondary: "bg-slate-800 text-slate-300 border border-slate-700",
     destructive: "bg-rose-500/10 text-rose-400 border border-rose-500/30",
-    outline: "border border-zinc-700 text-zinc-300",
+    outline: "border border-slate-700/80 text-slate-300",
     success: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30",
     warning: "bg-amber-500/10 text-amber-400 border border-amber-500/30",
     fact: "bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 uppercase font-mono text-[10px]",

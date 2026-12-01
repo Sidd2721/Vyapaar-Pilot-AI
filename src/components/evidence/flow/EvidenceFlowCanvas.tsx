@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useEffect } from "react";
 import {
   ReactFlow,
   Background,
@@ -9,6 +9,7 @@ import {
   Node,
   Edge,
   MarkerType,
+  useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { EvidenceNode, EvidenceEdge } from "@/fixtures/contractFixtures";
@@ -54,12 +55,25 @@ function assignLevels(nodes: EvidenceNode[], edges: EvidenceEdge[]): Map<string,
   return levels;
 }
 
+function FlowAutoFit({ nodeSignature }: { nodeSignature: string }) {
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      void fitView({ padding: 0.22, duration: 250 });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [nodeSignature, fitView]);
+  return null;
+}
+
 export default function EvidenceFlowCanvas({
   nodes,
   edges = [],
   selectedNodeId,
   onSelectNode,
 }: EvidenceFlowCanvasProps) {
+  const nodeSignature = useMemo(() => nodes.map((n) => n.id).join("|"), [nodes]);
+
   const { flowNodes, flowEdges } = useMemo(() => {
     const levels = assignLevels(nodes, edges);
 
@@ -77,8 +91,8 @@ export default function EvidenceFlowCanvas({
     levelGroups.forEach((groupNodes, level) => {
       const count = groupNodes.length;
       groupNodes.forEach((node, colIndex) => {
-        const xOffset = (colIndex - (count - 1) / 2) * 260 + 260;
-        const yOffset = level * 160 + 40;
+        const xOffset = (colIndex - (count - 1) / 2) * 290 + 280;
+        const yOffset = level * 170 + 36;
 
         const isRootCause =
           Boolean(node.payload?.isRootCause) ||
@@ -122,8 +136,8 @@ export default function EvidenceFlowCanvas({
         target: e.dst,
         animated: e.relation === "LEADS_TO" || e.relation === "DECOMPOSES",
         label: e.relation,
-        labelStyle: { fill: "#a1a1aa", fontSize: 10, fontFamily: "monospace" },
-        labelBgStyle: { fill: "#18181b", fillOpacity: 0.9 },
+        labelStyle: { fill: "#cbd5e1", fontSize: 10, fontFamily: "monospace" },
+        labelBgStyle: { fill: "#0B1120", fillOpacity: 0.92 },
         style: { stroke: strokeColor, strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
@@ -140,21 +154,44 @@ export default function EvidenceFlowCanvas({
   return (
     <div
       data-testid="evidence-flow-canvas"
-      className="w-full h-[420px] rounded-xl border border-zinc-800 bg-zinc-950 overflow-hidden relative shadow-inner"
+      className="w-full rounded-xl border border-slate-800/90 bg-[#070B18] overflow-hidden shadow-inner flex flex-col"
     >
-      <ReactFlow
-        nodes={flowNodes}
-        edges={flowEdges}
-        nodeTypes={nodeTypes}
-        fitView
-        minZoom={0.2}
-        maxZoom={1.5}
-        onNodeClick={(_event, node) => onSelectNode?.(node.id)}
-        proOptions={{ hideAttribution: true }}
-      >
-        <Background variant={BackgroundVariant.Dots} gap={16} size={1} color="#27272a" />
-        <Controls className="!bg-zinc-900 !border-zinc-800 !text-zinc-300 [&>button]:!border-zinc-800 [&>button]:!bg-zinc-900 [&>button:hover]:!bg-zinc-800" />
-      </ReactFlow>
+      <div className="w-full h-[390px] relative">
+        <ReactFlow
+          nodes={flowNodes}
+          edges={flowEdges}
+          nodeTypes={nodeTypes}
+          fitView
+          fitViewOptions={{ padding: 0.22 }}
+          minZoom={0.2}
+          maxZoom={1.5}
+          onNodeClick={(_event, node) => onSelectNode?.(node.id)}
+          proOptions={{ hideAttribution: true }}
+        >
+          <FlowAutoFit nodeSignature={nodeSignature} />
+          <Background variant={BackgroundVariant.Dots} gap={18} size={1} color="#1e293b" />
+          <Controls className="!bg-[#0B1120] !border-slate-800 !text-slate-300 [&>button]:!border-slate-800 [&>button]:!bg-[#0B1120] [&>button:hover]:!bg-slate-800" />
+        </ReactFlow>
+      </div>
+
+      {/* Non-overlapping Edge Relation Legend Strip */}
+      <div className="flex items-center justify-between flex-wrap gap-2 px-3 py-1.5 border-t border-slate-800/80 bg-[#0B1120]/90 text-[10px] font-mono text-slate-400">
+        <span className="text-slate-500">Edge Legend:</span>
+        <div className="flex items-center flex-wrap gap-3">
+          <span className="flex items-center gap-1.5 text-slate-300">
+            <span className="h-1.5 w-3 rounded-full bg-[#00BAF2]" /> DECOMPOSES
+          </span>
+          <span className="flex items-center gap-1.5 text-slate-300">
+            <span className="h-1.5 w-3 rounded-full bg-emerald-500" /> SUPPORTS
+          </span>
+          <span className="flex items-center gap-1.5 text-slate-300">
+            <span className="h-1.5 w-3 rounded-full bg-[#CCFF00]" /> LEADS_TO
+          </span>
+          <span className="flex items-center gap-1.5 text-slate-300">
+            <span className="h-1.5 w-3 rounded-full bg-rose-500" /> REFUTES
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

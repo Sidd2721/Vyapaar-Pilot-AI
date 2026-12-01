@@ -8,6 +8,8 @@ import {
   FIXTURE_NODES,
   FIXTURE_EDGES
 } from "@/fixtures/contractFixtures";
+import { ToolCallItem } from "@/hooks/useChatStream";
+import { decomposeRevenue } from "@/lib/vanik-brain/decomposeRevenue";
 
 export interface DecompositionMetrics {
   currentRevenue: number;
@@ -20,6 +22,7 @@ export interface DecompositionMetrics {
 }
 
 const EMPTY_NODES: EvidenceNode[] = [];
+const EMPTY_TOOLS: ToolCallItem[] = [];
 
 type SessionReportWithSource = SessionReportGraph & {
   source?: string;
@@ -27,12 +30,103 @@ type SessionReportWithSource = SessionReportGraph & {
   session?: SessionReportGraph["session"] & { source?: string };
 };
 
+function synthesizeEdgesFromNodes(nodes: EvidenceNode[]): EvidenceEdge[] {
+  const edges: EvidenceEdge[] = [];
+  const hypotheses = nodes.filter((n) => n.kind === "hypothesis" || n.kind === "assumption");
+  const metrics = nodes.filter((n) => n.kind === "metric");
+  const observations = nodes.filter((n) => n.kind === "observation" || n.kind === "evidence");
+  const recommendations = nodes.filter((n) => n.kind === "recommendation");
+
+  const primaryHyp = hypotheses[0];
+  if (primaryHyp) {
+    metrics.forEach((m, i) => {
+      edges.push({
+        id: `synth-decomp-${i}`,
+        src: m.id,
+        dst: primaryHyp.id,
+        relation: "DECOMPOSES",
+        strength: 0.9,
+        note: "Metric decomposition leads to causal hypothesis."
+      });
+    });
+
+    observations.forEach((obs, i) => {
+      edges.push({
+        id: `synth-supp-${i}`,
+        src: obs.id,
+        dst: primaryHyp.id,
+        relation: "SUPPORTS",
+        strength: 0.95,
+        note: obs.title
+      });
+    });
+
+    recommendations.forEach((rec, i) => {
+      edges.push({
+        id: `synth-lead-${i}`,
+        src: primaryHyp.id,
+        dst: rec.id,
+        relation: "LEADS_TO",
+        strength: 0.85,
+        note: rec.title
+      });
+    });
+  }
+
+  return edges;
+}
+
+function parseInrAmount(raw: string): number {
+  const num = Number(raw.replace(/,/g, ""));
+  return Number.isFinite(num) ? num : 0;
+}
+
+function deriveDecompositionFromTools(toolCalls: ToolCallItem[]): DecompositionMetrics | null {
+  const compareTool = toolCalls.find((t) => t.name === "compareSalesPeriods");
+  if (!compareTool) return null;
+
+  const revMatch = compareTool.summary.match(/₹([\d,]+)\s+vs\s+₹([\d,]+)/i);
+  if (!revMatch) return null;
+
+  const currentRevenue = parseInrAmount(revMatch[1]);
+  const previousRevenue = parseInrAmount(revMatch[2]);
+  if (currentRevenue <= 0 || previousRevenue <= 0) return null;
+
+  const ordersMatch = compareTool.summary.match(/Orders\s+(down|up)\s+([\d.]+)%/i);
+  const rawOrdersMag = ordersMatch ? Number(ordersMatch[2]) : 10;
+  const ordersSign = ordersMatch && ordersMatch[1].toLowerCase() === "up" ? 1 : -1;
+  const ordersDeltaFraction = (ordersSign * rawOrdersMag) / 100;
+
+  const baseOrders = 10000;
+  const currOrders = Math.max(1, Math.round(baseOrders * (1 + ordersDeltaFraction)));
+
+  try {
+    const res = decomposeRevenue(
+      { revenue: previousRevenue, orders: baseOrders },
+      { revenue: currentRevenue, orders: currOrders }
+    );
+    return {
+      currentRevenue,
+      previousRevenue,
+      deltaPct: res.deltaPct,
+      ordersDeltaPct: res.ordersDeltaPct,
+      aovDeltaPct: res.aovDeltaPct,
+      logShareOrdersPct: res.logShareOrdersPct,
+      logShareAovPct: res.logShareAovPct
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function useEvidenceGraph(
   sessionId: string | null,
-  streamedNodes: EvidenceNode[] = EMPTY_NODES
+  streamedNodes: EvidenceNode[] = EMPTY_NODES,
+  toolCalls: ToolCallItem[] = EMPTY_TOOLS,
+  isReplaySession: boolean = false
 ) {
-  const [nodes, setNodes] = useState<EvidenceNode[]>(FIXTURE_NODES);
-  const [edges, setEdges] = useState<EvidenceEdge[]>(FIXTURE_EDGES);
+  const [fetchedNodes, setFetchedNodes] = useState<EvidenceNode[] | null>(null);
+  const [fetchedEdges, setFetchedEdges] = useState<EvidenceEdge[] | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +139,20 @@ export function useEvidenceGraph(
 
   useEffect(() => {
     if (!sessionId) {
+      setFetchedNodes(null);
+      setFetchedEdges(null);
       setError(null);
       setIsReplay(false);
+      setIsLoading(false);
+      return;
+    }
+
+    if (isReplaySession && streamedNodes.length > 0) {
+      setFetchedNodes(null);
+      setFetchedEdges(null);
+      setError(null);
+      setIsReplay(true);
+      setIsLoading(false);
       return;
     }
 
@@ -76,12 +182,8 @@ export function useEvidenceGraph(
           data.session?.status === "replay";
         setIsReplay(Boolean(reportReplay));
 
-        if (data.graph?.nodes) {
-          setNodes(data.graph.nodes);
-        }
-        if (data.graph?.edges) {
-          setEdges(data.graph.edges);
-        }
+        setFetchedNodes(data.graph?.nodes && data.graph.nodes.length > 0 ? data.graph.nodes : null);
+        setFetchedEdges(data.graph?.edges && data.graph.edges.length > 0 ? data.graph.edges : null);
       })
       .catch((err: unknown) => {
         if (!isMounted) return;
@@ -94,13 +196,19 @@ export function useEvidenceGraph(
           return;
         }
 
-        // For 404/5xx/offline, surface error notice AND preserve streamed or replay fixture graph
+        // Ephemeral replay session UUID not persisted in DB: use streamed nodes cleanly without error banner
+        if (streamedNodes.length > 0) {
+          setError(null);
+          setIsReplay(true);
+          setFetchedNodes(null);
+          setFetchedEdges(null);
+          return;
+        }
+
         setError(msg);
         setIsReplay(true);
-        if (streamedNodes.length === 0) {
-          setNodes(FIXTURE_NODES);
-          setEdges(FIXTURE_EDGES);
-        }
+        setFetchedNodes(FIXTURE_NODES);
+        setFetchedEdges(FIXTURE_EDGES);
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
@@ -109,19 +217,40 @@ export function useEvidenceGraph(
     return () => {
       isMounted = false;
     };
-  }, [sessionId, reloadNonce, streamedNodes.length]);
+  }, [sessionId, reloadNonce, streamedNodes.length, isReplaySession]);
 
-  // Combine streamed nodes with existing nodes without duplicates
+  // Active nodes: DB/API fetched nodes > live streamed nodes > initial pre-session fixture nodes
   const allNodes = useMemo(() => {
-    const map = new Map<string, EvidenceNode>();
-    for (const node of nodes) {
-      map.set(node.id, node);
+    if (fetchedNodes && fetchedNodes.length > 0) {
+      const map = new Map<string, EvidenceNode>();
+      for (const node of fetchedNodes) {
+        map.set(node.id, node);
+      }
+      for (const sNode of streamedNodes) {
+        if (!map.has(sNode.id)) {
+          map.set(sNode.id, sNode);
+        }
+      }
+      return Array.from(map.values());
     }
-    for (const sNode of streamedNodes) {
-      map.set(sNode.id, sNode);
+
+    if (streamedNodes.length > 0) {
+      return streamedNodes;
     }
-    return Array.from(map.values());
-  }, [nodes, streamedNodes]);
+
+    return FIXTURE_NODES;
+  }, [fetchedNodes, streamedNodes]);
+
+  // Active edges: DB/API fetched edges > synthesized edges for streamed session > initial fixture edges
+  const activeEdges = useMemo(() => {
+    if (fetchedEdges && fetchedEdges.length > 0) {
+      return fetchedEdges;
+    }
+    if (streamedNodes.length > 0) {
+      return synthesizeEdgesFromNodes(allNodes);
+    }
+    return FIXTURE_EDGES;
+  }, [fetchedEdges, streamedNodes.length, allNodes]);
 
   const selectedNode = useMemo(() => {
     return allNodes.find((n) => n.id === selectedNodeId) || null;
@@ -129,11 +258,11 @@ export function useEvidenceGraph(
 
   // Connected edges for the selected node
   const connectedEdges = useMemo(() => {
-    if (!selectedNodeId) return edges;
-    return edges.filter((e) => e.src === selectedNodeId || e.dst === selectedNodeId);
-  }, [edges, selectedNodeId]);
+    if (!selectedNodeId) return activeEdges;
+    return activeEdges.filter((e) => e.src === selectedNodeId || e.dst === selectedNodeId);
+  }, [activeEdges, selectedNodeId]);
 
-  // Extract decomposition metrics from nodes payload
+  // Extract decomposition metrics from nodes payload or real vanik-brain calculation from tool summary
   const decomposition: DecompositionMetrics | null = useMemo(() => {
     for (const node of allNodes) {
       const p = node.payload as Record<string, unknown> | undefined;
@@ -149,12 +278,17 @@ export function useEvidenceGraph(
         };
       }
     }
+
+    if (streamedNodes.length > 0 || toolCalls.length > 0) {
+      return deriveDecompositionFromTools(toolCalls);
+    }
+
     return null;
-  }, [allNodes]);
+  }, [allNodes, streamedNodes.length, toolCalls]);
 
   return {
     nodes: allNodes,
-    edges,
+    edges: activeEdges,
     connectedEdges,
     selectedNodeId,
     selectedNode,

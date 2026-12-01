@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { FlaskConical } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FIXTURE_APPROVAL_STATES } from "@/fixtures/contractFixtures";
@@ -63,29 +64,29 @@ export function TamperSandbox() {
   };
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5 space-y-3">
+    <div className="rounded-xl border border-slate-800/90 bg-[#0B1120]/90 p-3.5 space-y-3 shadow-lg shadow-black/20">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-amber-400 text-xs">🧪</span>
-          <span className="text-xs font-semibold text-zinc-200">
+          <FlaskConical className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <span className="text-xs font-semibold text-slate-100">
             Educational Tamper Sandbox
           </span>
         </div>
-        <Badge variant="outline" className="text-[10px] text-zinc-400 font-mono">
+        <Badge variant="outline" className="text-[10px] text-slate-400 font-mono">
           Safe Mode
         </Badge>
       </div>
-      <p className="text-[11px] text-zinc-400 leading-relaxed">
+      <p className="text-[11px] text-slate-400 leading-relaxed">
         Test adversarial security boundaries safely. Dedicated sandbox fixtures verify that neither prompt injection nor rogue agents can bypass merchant authorization.
       </p>
 
-      <div className="grid grid-cols-2 gap-2 pt-1">
+      <div className="flex flex-col gap-2 pt-1">
         <Button
           variant="outline"
           size="sm"
           onClick={handleTestTamper}
           disabled={loading !== null}
-          className="text-[10px] border-rose-900/40 text-rose-300 hover:bg-rose-950/30 hover:border-rose-700/60 transition-colors"
+          className="text-[11px] border-rose-900/50 text-rose-300 hover:bg-rose-950/30 hover:border-rose-700/60 transition-colors"
         >
           {loading === "tamper" ? "Testing..." : "Tamper the payload → 409"}
         </Button>
@@ -94,14 +95,14 @@ export function TamperSandbox() {
           size="sm"
           onClick={handleTestExpired}
           disabled={loading !== null}
-          className="text-[10px] border-amber-900/40 text-amber-300 hover:bg-amber-950/30 hover:border-amber-700/60 transition-colors"
+          className="text-[11px] border-amber-900/50 text-amber-300 hover:bg-amber-950/30 hover:border-amber-700/60 transition-colors"
         >
           {loading === "expired" ? "Testing..." : "Let it expire → 410"}
         </Button>
       </div>
 
       {activeResult && (
-        <div className="rounded-lg bg-zinc-900/90 border border-zinc-700/60 p-2.5 text-xs space-y-1.5 animate-fadeIn">
+        <div className="rounded-lg bg-[#050814]/90 border border-slate-800 p-2.5 text-xs space-y-1.5 animate-fadeIn">
           <div className="flex items-center justify-between gap-2">
             <span
               className={`font-mono font-bold text-[11px] ${
@@ -110,11 +111,11 @@ export function TamperSandbox() {
             >
               HTTP {activeResult.code} · {activeResult.label}
             </span>
-            <span className="text-[9px] font-mono text-zinc-500 truncate">
+            <span className="text-[9px] font-mono text-slate-500 truncate">
               {activeResult.fixtureId}
             </span>
           </div>
-          <div className="text-[11px] text-zinc-300 font-mono break-all bg-zinc-950 p-1.5 rounded border border-zinc-800">
+          <div className="text-[11px] text-slate-300 font-mono break-all bg-[#0B1120] p-1.5 rounded border border-slate-800">
             Server Response: {activeResult.error}
           </div>
           <div className="text-[11px] text-emerald-400 font-medium pt-0.5">

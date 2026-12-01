@@ -38,18 +38,18 @@ export const CustomEvidenceNode = memo(function CustomEvidenceNode({
     <div
       data-testid="evidence-flow-node"
       data-node-id={id}
-      className={`relative w-56 rounded-xl bg-zinc-900/95 border p-3 shadow-lg backdrop-blur-sm transition-all text-left ${
+      className={`relative w-56 rounded-xl bg-[#0B1120]/95 border p-3 shadow-xl backdrop-blur-sm transition-all text-left cursor-pointer ${
         selected
-          ? "border-[#CCFF00] ring-2 ring-[#CCFF00]/80 shadow-[#CCFF00]/10"
+          ? "border-[#CCFF00] ring-2 ring-[#CCFF00]/75 shadow-[#CCFF00]/15"
           : isRootCause
-          ? "border-rose-500/60 ring-2 ring-rose-500/40"
-          : "border-zinc-800 hover:border-zinc-700"
+          ? "border-rose-500/60 ring-2 ring-rose-500/35"
+          : "border-slate-800 hover:border-[#00BAF2]/60"
       }`}
     >
       <Handle
         type="target"
         position={Position.Top}
-        className="w-2.5 h-2.5 !bg-zinc-600 border border-zinc-900"
+        className="w-2.5 h-2.5 !bg-slate-600 border border-[#050814]"
       />
 
       <div className="flex items-center justify-between gap-1 mb-1.5">
@@ -64,24 +64,24 @@ export const CustomEvidenceNode = memo(function CustomEvidenceNode({
           </span>
         )}
         {metricValue && !isRootCause && (
-          <span className="text-[10px] font-mono text-zinc-300 font-semibold truncate">
+          <span className="text-[10px] font-mono text-slate-300 font-semibold truncate tabular-nums">
             {metricValue}
           </span>
         )}
       </div>
 
-      <div className="text-xs font-medium text-zinc-100 line-clamp-2 leading-snug mb-2">
+      <div className="text-xs font-medium text-slate-100 line-clamp-2 leading-snug mb-2">
         {title}
       </div>
 
-      <div className="space-y-1 pt-1.5 border-t border-zinc-800/80">
-        <div className="flex items-center justify-between text-[10px] text-zinc-400 font-mono">
+      <div className="space-y-1 pt-1.5 border-t border-slate-800/80">
+        <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
           <span>Confidence</span>
-          <span className="text-zinc-300 font-semibold">{confidencePct}%</span>
+          <span className="text-slate-200 font-semibold tabular-nums">{confidencePct}%</span>
         </div>
-        <div className="h-1 w-full bg-zinc-800 rounded-full overflow-hidden">
+        <div className="h-1 w-full bg-slate-800 rounded-full overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-blue-500 to-[#CCFF00] rounded-full transition-all"
+            className="h-full bg-gradient-to-r from-[#00BAF2] to-[#CCFF00] rounded-full transition-all"
             style={{ width: `${confidencePct}%` }}
           />
         </div>
@@ -90,7 +90,7 @@ export const CustomEvidenceNode = memo(function CustomEvidenceNode({
       <Handle
         type="source"
         position={Position.Bottom}
-        className="w-2.5 h-2.5 !bg-zinc-600 border border-zinc-900"
+        className="w-2.5 h-2.5 !bg-slate-600 border border-[#050814]"
       />
     </div>
   );

@@ -2,11 +2,28 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ShieldAlert, ChevronUp, ChevronDown } from "lucide-react";
+import { ShieldAlert, ShieldCheck, ChevronUp, ChevronDown } from "lucide-react";
 import { ApprovalConsole } from "@/components/approvals/ApprovalConsole";
+import { UseApprovalReturn } from "@/hooks/useApproval";
 
-export function MobileActionDrawer() {
+interface MobileActionDrawerProps {
+  approvalState?: UseApprovalReturn;
+}
+
+export function MobileActionDrawer({ approvalState }: MobileActionDrawerProps) {
   const [isOpen, setIsOpen] = useState(false);
+
+  const status = approvalState?.isExpired
+    ? "EXPIRED"
+    : approvalState?.approval?.status ?? "PENDING";
+  const isPending = status === "PENDING";
+  const isExecuted = status === "EXECUTED";
+
+  const label = isPending
+    ? "Pending Actions · 1 Action"
+    : isExecuted
+    ? "Action Executed · Soundbox Ready"
+    : `Draft ${status}`;
 
   return (
     <div className="lg:hidden fixed bottom-0 inset-x-0 z-50 pointer-events-none">
@@ -27,23 +44,37 @@ export function MobileActionDrawer() {
       <motion.div
         animate={{ y: isOpen ? 0 : "calc(100% - 52px)" }}
         transition={{ type: "spring", damping: 25, stiffness: 220 }}
-        className="relative bg-zinc-900 border-t border-zinc-700/80 rounded-t-2xl shadow-2xl pointer-events-auto max-h-[85vh] flex flex-col"
+        className="relative bg-[#0B1120] border-t border-slate-700/80 rounded-t-2xl shadow-2xl pointer-events-auto max-h-[85vh] flex flex-col"
       >
         {/* Grab Handle Header */}
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="w-full flex items-center justify-between px-4 py-3 bg-zinc-900 hover:bg-zinc-850 rounded-t-2xl transition-colors cursor-pointer select-none"
+          className="w-full h-[52px] shrink-0 flex items-center justify-between px-4 py-3 bg-[#0B1120] hover:bg-slate-800/80 rounded-t-2xl transition-colors cursor-pointer select-none"
         >
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-            <ShieldAlert className="w-4 h-4 text-blue-400" />
-            <span className="text-xs font-semibold text-zinc-100">
-              Pending Actions · 1 Action
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                isPending
+                  ? "bg-amber-400 animate-pulse"
+                  : isExecuted
+                  ? "bg-emerald-400"
+                  : "bg-rose-400"
+              }`}
+            />
+            {isExecuted ? (
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+            ) : (
+              <ShieldAlert className="w-4 h-4 text-[#00BAF2] shrink-0" />
+            )}
+            <span className="text-xs font-semibold text-slate-100 truncate">
+              {label}
             </span>
           </div>
-          <div className="flex items-center gap-1 text-zinc-400 text-xs">
-            <span className="text-[10px] font-mono">15m TTL</span>
+          <div className="flex items-center gap-1.5 text-slate-400 text-xs shrink-0">
+            <span suppressHydrationWarning className="text-[10px] font-mono tabular-nums">
+              {isPending ? (approvalState?.formattedTimer ?? "15m TTL") : status}
+            </span>
             {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
           </div>
         </button>
@@ -51,7 +82,7 @@ export function MobileActionDrawer() {
         {/* Scrollable Content Pane */}
         {isOpen && (
           <div className="overflow-y-auto p-3 sm:p-4 space-y-4">
-            <ApprovalConsole />
+            <ApprovalConsole approvalState={approvalState} />
           </div>
         )}
       </motion.div>

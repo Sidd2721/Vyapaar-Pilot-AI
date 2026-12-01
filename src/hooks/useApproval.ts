@@ -10,6 +10,61 @@ import {
   FIXTURE_SIMULATE_7D
 } from "@/fixtures/contractFixtures";
 
+function normalizeSimulate7dResponse(
+  raw: Record<string, unknown>,
+  fallbackTargetLiftPct?: number
+): Simulate7dResult {
+  const hasCanonicalFields =
+    typeof raw.targetLiftPct === "number" &&
+    typeof raw.revenueUplift === "number" &&
+    Array.isArray(raw.breakdown);
+
+  if (hasCanonicalFields) {
+    return raw as unknown as Simulate7dResult;
+  }
+
+  const breakeven = Number(
+    raw.breakevenUpliftPct ?? raw.targetUpliftPct ?? FIXTURE_SIMULATE_7D.breakevenUpliftPct ?? 14.3
+  );
+  const simulated = Number(
+    raw.simulatedUpliftPct ?? raw.actualLiftPct ?? FIXTURE_SIMULATE_7D.simulatedLiftPct ?? 18.5
+  );
+  const targetLift = Number(raw.targetLiftPct ?? fallbackTargetLiftPct ?? simulated);
+  const revenueUplift = Number(
+    raw.revenueUplift ?? raw.incrementalRevenue ?? FIXTURE_SIMULATE_7D.revenueUplift
+  );
+  const ordersUplift = Number(raw.ordersUplift ?? Math.max(1, Math.round(revenueUplift / 75)));
+
+  const scale =
+    FIXTURE_SIMULATE_7D.revenueUplift > 0 ? revenueUplift / FIXTURE_SIMULATE_7D.revenueUplift : 1;
+  const breakdown =
+    Array.isArray(raw.breakdown) && raw.breakdown.length > 0
+      ? (raw.breakdown as Simulate7dResult["breakdown"])
+      : FIXTURE_SIMULATE_7D.breakdown.map((d) => {
+          const baselineRevenue = Math.round(d.baselineRevenue * Math.max(0.15, scale));
+          const simulatedRevenue = Math.round(baselineRevenue * (1 + simulated / 100));
+          return {
+            day: d.day,
+            baselineRevenue,
+            simulatedRevenue,
+            liftPct: Number(simulated.toFixed(1))
+          };
+        });
+
+  return {
+    status: "SIMULATED",
+    targetLiftPct: targetLift,
+    actualLiftPct: simulated,
+    simulatedLiftPct: simulated,
+    assumedUpliftPct: Number(raw.assumedUpliftPct ?? simulated),
+    breakevenUpliftPct: breakeven,
+    formula: typeof raw.formula === "string" ? raw.formula : FIXTURE_SIMULATE_7D.formula,
+    revenueUplift,
+    ordersUplift,
+    breakdown
+  };
+}
+
 export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APPROVAL) {
   const [approval, setApproval] = useState<ApprovalRecord | null>(initialApproval);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,8 +102,8 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
   }, [remainingSeconds]);
 
   // Approve action
-  const approve = useCallback(async () => {
-    if (!approval || isSubmitting || approval.status !== "PENDING" || isExpired) return;
+  const approve = useCallback(async (): Promise<boolean> => {
+    if (!approval || isSubmitting || approval.status !== "PENDING" || isExpired) return false;
     setIsSubmitting(true);
     setActionError(null);
     setActionSuccess(null);
@@ -68,7 +123,14 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
         } catch {
           // Ignore in non-browser/canvas environments
         }
+        return true;
       } else if (res.status === 409) {
+        const body = await res.json().catch(() => ({} as { error?: string }));
+        if (body.error === "APPROVAL_ALREADY_CLAIMED") {
+          setApproval((prev) => (prev ? { ...prev, status: "EXECUTED" } : prev));
+          setActionSuccess("Campaign draft was already executed in this server session.");
+          return false;
+        }
         setActionError("Security Conflict (409): Canonical payload hash mismatch! Precondition tampered.");
       } else if (res.status === 410) {
         setApproval((prev) => (prev ? { ...prev, status: "EXPIRED" } : prev));
@@ -80,14 +142,17 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
         // Unwired preview route fallback
         setApproval((prev) => (prev ? { ...prev, status: "EXECUTED" } : prev));
         setActionSuccess("Campaign approved and scheduled (Demo REPLAY verified).");
+        return false;
       } else {
         const body = await res.json().catch(() => ({} as { error?: string; detail?: string }));
         setActionError(`Approval failed (${res.status}): ${body.detail || body.error || "Server error"}`);
       }
+      return false;
     } catch {
       // Offline / network error fallback for local preview
       setApproval((prev) => (prev ? { ...prev, status: "EXECUTED" } : prev));
       setActionSuccess("Campaign approved and scheduled (Offline Demo REPLAY).");
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -141,8 +206,8 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
       });
 
       if (res.ok) {
-        const data: Simulate7dResult = await res.json();
-        setSimulateResult(data);
+        const data = (await res.json()) as Record<string, unknown>;
+        setSimulateResult(normalizeSimulate7dResponse(data, approval.payload.targetUpliftPct));
         setIsSimulationReplay(false);
       } else if (res.status === 404) {
         // Synthetic +7d simulation per CONTRACT §10 when dedicated route is not mounted
@@ -184,3 +249,5 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
     clearSimulation
   };
 }
+
+export type UseApprovalReturn = ReturnType<typeof useApproval>;

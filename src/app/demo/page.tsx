@@ -1,5 +1,6 @@
 import DashboardLayout from "../(dashboard)/layout";
 import DashboardPage from "../(dashboard)/page";
+import { DemoSessionBootstrap } from "@/components/layout/DemoSessionBootstrap";
 
 export const metadata = {
   title: "VyaparPilot AI - Interactive Demo Console",
@@ -10,6 +11,7 @@ export const metadata = {
 export default function DemoPage() {
   return (
     <DashboardLayout>
+      <DemoSessionBootstrap />
       <DashboardPage />
     </DashboardLayout>
   );

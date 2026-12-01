@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  CartesianGrid,
   ResponsiveContainer,
   Cell
 } from "recharts";
@@ -22,8 +23,8 @@ interface DecompositionChartProps {
 export function DecompositionChart({ decomposition }: DecompositionChartProps) {
   if (!decomposition) {
     return (
-      <Card className="p-4 text-center text-xs text-zinc-500">
-        No decomposition metrics available for this session.
+      <Card className="p-4 text-center text-xs text-slate-400 border-slate-800/90 bg-[#0B1120]/70">
+        No period-over-period revenue decomposition metrics in this investigation slice.
       </Card>
     );
   }
@@ -44,40 +45,53 @@ export function DecompositionChart({ decomposition }: DecompositionChartProps) {
     { name: "Current", amount: currentRevenue, label: formatINR(currentRevenue) }
   ];
 
+  const isPositiveDelta = currentRevenue >= previousRevenue;
+  const ordersDominant = Math.abs(logShareOrdersPct) >= Math.abs(logShareAovPct);
+
   // Log-share driver breakdown
   const drivers = [
     {
       driver: "Order Volume",
       delta: ordersDeltaPct,
       share: logShareOrdersPct,
-      color: "bg-rose-500",
-      description: "Loss primarily driven by fewer customer transactions."
+      color: ordersDeltaPct >= 0 ? "bg-emerald-500" : ordersDominant ? "bg-rose-500" : "bg-amber-500",
+      description:
+        ordersDeltaPct >= 0
+          ? "Higher transaction count contributed positively to revenue."
+          : ordersDominant
+          ? "Primary driver: fewer customer transactions."
+          : "Secondary contributor: lower customer transaction count."
     },
     {
       driver: "Basket Size (AOV)",
       delta: aovDeltaPct,
       share: logShareAovPct,
-      color: "bg-amber-500",
-      description: "Minor dip in average spend per order."
+      color: aovDeltaPct >= 0 ? "bg-emerald-500" : !ordersDominant ? "bg-rose-500" : "bg-amber-500",
+      description:
+        aovDeltaPct >= 0
+          ? "Higher average spend per order lifted revenue."
+          : !ordersDominant
+          ? "Primary driver: drop in average spend per order."
+          : "Secondary contributor: dip in average spend per order."
     }
   ];
 
   return (
-    <Card className="border-zinc-800 bg-zinc-900/80">
+    <Card className="border-slate-800/90 bg-[#0B1120]/90">
       <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <CardTitle className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
-              Log-Share Revenue Decomposition
-              <Badge variant="outline" className="text-[10px] font-mono text-zinc-400">
+            <CardTitle className="text-sm font-semibold text-slate-100 flex items-center gap-2 flex-wrap">
+              <span>Log-Share Revenue Decomposition</span>
+              <Badge variant="outline" className="text-[10px] font-mono text-[#00BAF2] border-[#00BAF2]/30">
                 vanik-brain kernel
               </Badge>
             </CardTitle>
-            <p className="text-xs text-zinc-400 mt-1">
+            <p className="text-xs text-slate-400 mt-1">
               Exact mathematical split between order count and ticket size (Zero LLM math)
             </p>
           </div>
-          <Badge variant={deltaPct < 0 ? "destructive" : "success"}>
+          <Badge variant={deltaPct < 0 ? "destructive" : "success"} className="tabular-nums">
             {formatPercent(deltaPct)} WoW
           </Badge>
         </div>
@@ -89,23 +103,24 @@ export function DecompositionChart({ decomposition }: DecompositionChartProps) {
           <div className="h-44 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={revenueComparisonData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <XAxis dataKey="name" stroke="#71717a" fontSize={11} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} />
                 <YAxis
-                  stroke="#71717a"
+                  stroke="#64748b"
                   fontSize={10}
                   width={56}
                   tickLine={false}
                   tickFormatter={(val) => formatINR(Number(val), { compact: true })}
                 />
                 <Tooltip
-                  cursor={{ fill: "rgba(255,255,255,0.05)" }}
+                  cursor={{ fill: "rgba(255,255,255,0.04)" }}
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {
                       const data = payload[0].payload;
                       return (
-                        <div className="rounded-lg bg-zinc-950 border border-zinc-800 p-2 text-xs shadow-lg">
-                          <span className="text-zinc-400">{data.name}:</span>{" "}
-                          <span className="font-semibold text-zinc-100">{formatINR(data.amount)}</span>
+                        <div className="rounded-lg bg-[#050814] border border-slate-800 p-2 text-xs shadow-lg tabular-nums">
+                          <span className="text-slate-400">{data.name}:</span>{" "}
+                          <span className="font-semibold text-slate-100">{formatINR(data.amount)}</span>
                         </div>
                       );
                     }
@@ -113,8 +128,8 @@ export function DecompositionChart({ decomposition }: DecompositionChartProps) {
                   }}
                 />
                 <Bar dataKey="amount" radius={[6, 6, 0, 0]}>
-                  <Cell fill="#52525b" />
-                  <Cell fill="#e11d48" />
+                  <Cell fill="#475569" />
+                  <Cell fill={isPositiveDelta ? "#10b981" : "#f43f5e"} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -122,16 +137,18 @@ export function DecompositionChart({ decomposition }: DecompositionChartProps) {
 
           {/* Quick Metrics Summary */}
           <div className="space-y-2.5">
-            <div className="rounded-lg bg-zinc-950/60 p-2.5 border border-zinc-800/80">
-              <div className="text-[11px] text-zinc-400">Total Revenue Delta</div>
-              <div className="text-base font-bold text-zinc-100 flex items-center justify-between gap-2">
+            <div className="rounded-lg bg-[#050814]/80 p-3 border border-slate-800/90">
+              <div className="text-[11px] text-slate-400">Total Revenue Delta</div>
+              <div className="text-base font-bold text-slate-100 flex items-center justify-between gap-2 tabular-nums mt-0.5">
                 <span>{formatINR(currentRevenue - previousRevenue)}</span>
-                <span className="text-xs text-rose-400 font-mono">{formatPercent(deltaPct)}</span>
+                <span className={`text-xs font-mono ${isPositiveDelta ? "text-emerald-400" : "text-rose-400"}`}>
+                  {formatPercent(deltaPct)}
+                </span>
               </div>
             </div>
 
-            <div className="rounded-lg bg-zinc-950/60 p-2.5 border border-zinc-800/80">
-              <div className="text-[11px] text-zinc-400">Multiplicative Invariant Check</div>
+            <div className="rounded-lg bg-[#050814]/80 p-3 border border-slate-800/90">
+              <div className="text-[11px] text-slate-400">Multiplicative Invariant Check</div>
               <div className="text-xs text-emerald-400 font-mono flex items-center gap-1.5 mt-0.5 break-all">
                 <span>✓</span>
                 <span>|multiplicativeCheck - (1 + Δ)| ≤ 1e-9</span>
@@ -141,22 +158,22 @@ export function DecompositionChart({ decomposition }: DecompositionChartProps) {
         </div>
 
         {/* Log-share split progress bars */}
-        <div className="pt-2 border-t border-zinc-800/70 space-y-3">
-          <div className="text-xs font-semibold text-zinc-300">Driver Attribution Split:</div>
-          <div className="space-y-2">
+        <div className="pt-2 border-t border-slate-800/80 space-y-3">
+          <div className="text-xs font-semibold text-slate-300">Driver Attribution Split:</div>
+          <div className="space-y-2.5">
             {drivers.map((d, i) => (
               <div key={i} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-200 font-medium">{d.driver} ({formatPercent(d.delta)})</span>
-                  <span className="font-mono text-zinc-100 font-semibold">{d.share.toFixed(1)}% Share</span>
+                <div className="flex items-center justify-between text-xs tabular-nums">
+                  <span className="text-slate-200 font-medium">{d.driver} ({formatPercent(d.delta)})</span>
+                  <span className="font-mono text-slate-100 font-semibold">{d.share.toFixed(1)}% Share</span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
                   <div
-                    className={`h-full ${d.color} rounded-full`}
+                    className={`h-full ${d.color} rounded-full transition-all duration-300`}
                     style={{ width: `${Math.min(100, Math.max(0, d.share))}%` }}
                   />
                 </div>
-                <p className="text-[10px] text-zinc-400">{d.description}</p>
+                <p className="text-[10px] text-slate-400">{d.description}</p>
               </div>
             ))}
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Anchor } from "lucide-react";
 import { ChatMessageItem } from "@/hooks/useChatStream";
 import { Badge } from "@/components/ui/badge";
 
@@ -18,8 +19,8 @@ export function ChatMessage({ message, onSelectNode }: ChatMessageProps) {
       <div
         className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-3.5 sm:px-4 py-3 text-sm shadow-sm transition-all ${
           isUser
-            ? "bg-blue-600 text-white rounded-br-xs"
-            : "bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-bl-xs"
+            ? "bg-gradient-to-br from-[#002970] to-[#0057b8] border border-[#00BAF2]/30 text-white rounded-br-xs"
+            : "bg-[#0B1120] border border-slate-800/90 text-slate-100 rounded-bl-xs"
         }`}
       >
         {/* Header / Sender */}
@@ -34,7 +35,9 @@ export function ChatMessage({ message, onSelectNode }: ChatMessageProps) {
               </Badge>
             )}
           </div>
-          <span suppressHydrationWarning className="opacity-75">{message.timestamp}</span>
+          <span suppressHydrationWarning className="opacity-70 font-mono text-[10px] tabular-nums">
+            {message.timestamp}
+          </span>
         </div>
 
         {/* Main Content */}
@@ -42,9 +45,9 @@ export function ChatMessage({ message, onSelectNode }: ChatMessageProps) {
 
         {/* Claims & Provenance if final report */}
         {message.claims && message.claims.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-zinc-800/80 space-y-2">
+          <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Audited Claims &amp; Provenance
               </span>
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -71,7 +74,7 @@ export function ChatMessage({ message, onSelectNode }: ChatMessageProps) {
                 return (
                   <div
                     key={idx}
-                    className="rounded-lg bg-zinc-950/60 p-2 border border-zinc-800 text-xs text-zinc-300"
+                    className="rounded-lg bg-[#050814]/80 p-2.5 border border-slate-800/90 text-xs text-slate-300"
                   >
                     <div className="flex items-center gap-1.5 mb-1">
                       <Badge
@@ -85,21 +88,22 @@ export function ChatMessage({ message, onSelectNode }: ChatMessageProps) {
                       >
                         {claimDisplayLabel}
                       </Badge>
-                      <span className="text-[10px] text-zinc-400">Claim #{idx + 1}</span>
+                      <span className="text-[10px] text-slate-400 font-mono">Claim #{idx + 1}</span>
                     </div>
-                    <p className="text-zinc-200 break-words">{claim.text}</p>
+                    <p className="text-slate-200 break-words leading-relaxed">{claim.text}</p>
 
                     {claim.nodeRefs.length > 0 && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                        <span className="text-[10px] text-zinc-400">Evidence Nodes:</span>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] text-slate-400">Evidence Nodes:</span>
                         {claim.nodeRefs.map((refId) => (
                           <button
                             key={refId}
                             type="button"
                             onClick={() => onSelectNode?.(refId)}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-blue-950/60 hover:bg-blue-900/80 text-blue-300 border border-blue-800/50 transition-colors max-w-full break-all"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#00BAF2]/10 hover:bg-[#00BAF2]/20 text-[#00BAF2] border border-[#00BAF2]/30 transition-colors cursor-pointer max-w-full break-all"
                           >
-                            <span>⚓</span> {refId}
+                            <Anchor className="w-2.5 h-2.5 shrink-0" />
+                            <span>{refId}</span>
                           </button>
                         ))}
                       </div>

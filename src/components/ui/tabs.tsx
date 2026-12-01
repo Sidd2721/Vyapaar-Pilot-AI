@@ -39,7 +39,7 @@ export function Tabs({
 
 export function TabsList({ className = "", children }: { className?: string; children: React.ReactNode }) {
   return (
-    <div className={`inline-flex items-center justify-start rounded-lg bg-zinc-900 p-1 border border-zinc-800 text-zinc-400 ${className}`}>
+    <div className={`inline-flex items-center justify-start rounded-lg bg-[#050814]/90 p-1 border border-slate-800 text-slate-400 ${className}`}>
       {children}
     </div>
   );
@@ -63,10 +63,10 @@ export function TabsTrigger({
     <button
       type="button"
       onClick={() => context.setActiveTab(value)}
-      className={`inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+      className={`inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer transition-all ${
         isActive
-          ? "bg-zinc-800 text-zinc-100 shadow-sm font-semibold"
-          : "hover:text-zinc-200 hover:bg-zinc-800/50"
+          ? "bg-slate-800 text-slate-100 shadow-sm font-semibold border border-slate-700/60"
+          : "hover:text-slate-200 hover:bg-slate-800/40"
       } ${className}`}
     >
       {children}
