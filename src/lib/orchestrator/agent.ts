@@ -3,6 +3,7 @@ import { maxSteps, maxParallelTools } from "../vanik-brain/config";
 import { citationGate, Report, EvidenceGraph } from "../vanik-brain/citationGate";
 import { executeTool } from "../tools/registry";
 import { findReplayMatch } from "./replay";
+import { setCachedSessionReport } from "./sessionCache";
 import { getAdminDb } from "../db";
 
 export type AgentEvent =
@@ -305,6 +306,31 @@ export async function runAgent(options: RunAgentOptions): Promise<void> {
     } catch {
       // Offline / unit test fallback
     }
+
+    setCachedSessionReport(sessionId, {
+      merchantId,
+      session: {
+        id: sessionId,
+        status: "COMPLETED",
+        created_at: new Date().toISOString(),
+      },
+      report: finalReport,
+      graph: {
+        nodes: graph.nodes.map((n) => ({
+          id: n.id,
+          kind: n.kind,
+          title: n.title ?? n.kind,
+          confidence: 0.9,
+        })),
+        edges: graph.edges.map((e, idx) => ({
+          id: `edge-${idx + 1}`,
+          src: e.src,
+          dst: e.dst,
+          relation: e.relation,
+          strength: e.strength ?? 0.9,
+        })),
+      },
+    });
 
     await onEvent({
       type: "final",

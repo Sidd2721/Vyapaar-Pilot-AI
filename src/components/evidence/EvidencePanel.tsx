@@ -248,7 +248,8 @@ export function EvidencePanel({
                     type="button"
                     onClick={() => {
                       const prompt =
-                        missingReferencedNodeId === "node-201"
+                        missingReferencedNodeId === "node-201" ||
+                        missingReferencedNodeId === "node-evening-drop"
                           ? "Why did sales dip in the evening?"
                           : "Meri sales kam kyu ho rahi hai?";
                       onRunInvestigation(prompt);

@@ -76,6 +76,9 @@ export function useChatStream(initialSessionId: string | null = null) {
   // Fallback demo simulation for offline/resilience shield (always badged REPLAY)
   const runFallbackSimulation = useCallback(async (reason?: string) => {
     setIsStreaming(true);
+    setSessionId(null);
+    setStreamedNodes([]);
+    setFinalReport(null);
     setStreamError(null);
     setSource("replay");
     setIsReplay(true);
@@ -168,6 +171,9 @@ export function useChatStream(initialSessionId: string | null = null) {
 
       setMessages((prev) => [...prev, userMsg]);
       setIsStreaming(true);
+      setSessionId(null);
+      setStreamedNodes([]);
+      setFinalReport(null);
       setCurrentStep("Connecting to VyaparPilot AI (vanik-brain)...");
       setToolCalls([]);
       setStreamError(null);
@@ -185,7 +191,7 @@ export function useChatStream(initialSessionId: string | null = null) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: messageText,
-            sessionId: sessionId || null
+            sessionId: null
           }),
           signal: abortController.signal
         });
@@ -309,7 +315,7 @@ export function useChatStream(initialSessionId: string | null = null) {
         setCurrentStep(null);
       }
     },
-    [isStreaming, sessionId, runFallbackSimulation]
+    [isStreaming, runFallbackSimulation]
   );
 
   const resetChat = useCallback(() => {

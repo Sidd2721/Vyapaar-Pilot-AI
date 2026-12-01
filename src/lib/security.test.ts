@@ -5,6 +5,7 @@ import { requireMerchantSession, signSessionToken, verifySessionToken } from "./
 import { buildSeedDataset, DEMO_MERCHANT_ID } from "../scripts/seed";
 import { decomposeRevenue } from "./vanik-brain/decomposeRevenue";
 import { evaluateOffer } from "./vanik-brain/evaluateOffer";
+import { setCachedSessionReport, getCachedSessionReport } from "./orchestrator/sessionCache";
 
 const origMigrationUrl = process.env.MIGRATION_DATABASE_URL;
 const origSessionSecret = process.env.APP_SESSION_SECRET;
@@ -154,5 +155,21 @@ describe("Security, DB Hygiene & Seed Determinism (B1, B4, B5)", () => {
     });
     expect(blockedEval.verdict).toBe("BLOCKED_ECONOMICS");
     expect(blockedEval.breakevenUpliftPct).toBe(100);
+  });
+
+  it("B1: enforces merchant-scoped isolation on in-memory sessionCache", () => {
+    const sid = "11111111-1111-4111-8111-111111111111";
+    const merchantA = DEMO_MERCHANT_ID;
+    const merchantB = "00000000-0000-0000-0000-000000000002";
+
+    setCachedSessionReport(sid, {
+      merchantId: merchantA,
+      session: { id: sid, status: "COMPLETED", created_at: "2026-12-01T00:00:00Z" },
+      report: { sessionId: sid, summary: "Merchant A report", claims: [], citationCompleteness: 1 },
+      graph: { nodes: [], edges: [] },
+    });
+
+    expect(getCachedSessionReport(sid, merchantA)?.report.summary).toBe("Merchant A report");
+    expect(getCachedSessionReport(sid, merchantB)).toBeNull();
   });
 });

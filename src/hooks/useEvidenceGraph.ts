@@ -157,6 +157,8 @@ export function useEvidenceGraph(
     }
 
     let isMounted = true;
+    setFetchedNodes(null);
+    setFetchedEdges(null);
     setIsLoading(true);
     setError(null);
 

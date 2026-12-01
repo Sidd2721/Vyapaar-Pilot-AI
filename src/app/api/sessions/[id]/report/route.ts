@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findReplayMatch } from "@/lib/orchestrator/replay";
+import { getCachedSessionReport } from "@/lib/orchestrator/sessionCache";
 import { requireMerchantSession } from "@/lib/auth";
 import { withMerchantContext } from "@/lib/db";
 
@@ -104,6 +105,12 @@ export async function GET(
         },
       });
     }
+  }
+
+  // In-memory session fallback for offline/non-DB agent runs (strictly merchant-scoped)
+  const cachedReport = getCachedSessionReport(id, session.merchantId);
+  if (cachedReport) {
+    return NextResponse.json(cachedReport, { status: 200 });
   }
 
   return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
