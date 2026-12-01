@@ -40,6 +40,7 @@ export function EvidencePanel({
 }: EvidencePanelProps) {
   const {
     nodes,
+    edges,
     connectedEdges,
     selectedNode,
     setSelectedNodeId,
@@ -157,7 +158,7 @@ export function EvidencePanel({
           ) : (
             <EvidenceFlowCanvas
               nodes={filteredNodes}
-              edges={connectedEdges}
+              edges={edges}
               selectedNodeId={activeSelectedId}
               onSelectNode={handleSelect}
             />
@@ -182,9 +183,28 @@ export function EvidencePanel({
               </div>
             </CardHeader>
             <CardContent className="space-y-3 pt-0">
-              <div className="text-sm font-semibold text-zinc-100 break-words">
-                {activeSelectedNode.title}
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-sm font-semibold text-zinc-100 break-words">
+                  {activeSelectedNode.title}
+                </div>
+                {activeSelectedNode.confidence !== undefined && (
+                  <Badge variant="outline" className="text-[10px] font-mono text-[#CCFF00] border-[#CCFF00]/40 shrink-0">
+                    Confidence: {Math.round(activeSelectedNode.confidence * 100)}%
+                  </Badge>
+                )}
               </div>
+
+              {/* Raw Node Payload */}
+              {activeSelectedNode.payload && (
+                <div className="space-y-1">
+                  <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
+                    Raw Node Payload
+                  </div>
+                  <pre className="rounded bg-zinc-950/90 p-2 text-[10px] font-mono text-zinc-300 border border-zinc-800 overflow-x-auto max-h-28">
+                    {JSON.stringify(activeSelectedNode.payload, null, 2)}
+                  </pre>
+                </div>
+              )}
 
               {/* Provenance details */}
               {activeSelectedNode.provenance && (

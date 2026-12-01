@@ -60,7 +60,7 @@ export function useSoundboxAudio() {
     // 2. Vernacular voice line via SpeechSynthesis (includes required "अनुमानित" / "Estimated")
     try {
       if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
-        const spokenText = `VyaparPilot suraksha sakriya. Anumaanit ${estimatedMargin} rupaye ka gross margin surakshit. Estimated ₹${estimatedMargin} margin protected.`;
+        const spokenText = `VyaparPilot suraksha sakriya. अनुमानित ${estimatedMargin} rupaye ka gross margin surakshit. Estimated ₹${estimatedMargin} margin protected.`;
         const utterance = new SpeechSynthesisUtterance(spokenText);
         utterance.rate = 1.0;
         utterance.pitch = 1.05;

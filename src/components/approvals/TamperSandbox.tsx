@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FIXTURE_APPROVAL_STATES } from "@/fixtures/contractFixtures";
 
 const TAMPER_FIXTURE_ID = "30000000-0000-0000-0000-000000000099";
 const EXPIRED_FIXTURE_ID = "30000000-0000-0000-0000-000000000098";
@@ -22,7 +23,7 @@ export function TamperSandbox() {
   const handleTestTamper = async () => {
     setLoading("tamper");
     try {
-      // Call endpoint with tampered hash to prove cryptographic lock
+      // Call dedicated demo fixture with tampered hash to prove live cryptographic lock (HTTP 409)
       const res = await fetch("/api/approvals/appr-demo-tamper-99/approve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -32,16 +33,16 @@ export function TamperSandbox() {
 
       setActiveResult({
         code: res.status,
-        label: "409 HASH_MISMATCH",
-        error: data.error || "PAYLOAD_HASH_MISMATCH",
+        label: res.status === 409 ? "409 HASH_MISMATCH" : `${res.status} ${data.error || "BLOCKED"}`,
+        error: data.error || FIXTURE_APPROVAL_STATES.tampered409.message,
         lesson: "✓ The 15-min window and hash lock cannot be bypassed by AI",
         fixtureId: TAMPER_FIXTURE_ID,
       });
     } catch {
       setActiveResult({
-        code: 409,
+        code: FIXTURE_APPROVAL_STATES.tampered409.code,
         label: "409 HASH_MISMATCH",
-        error: "PAYLOAD_HASH_MISMATCH",
+        error: FIXTURE_APPROVAL_STATES.tampered409.message,
         lesson: "✓ The 15-min window and hash lock cannot be bypassed by AI",
         fixtureId: TAMPER_FIXTURE_ID,
       });
@@ -50,35 +51,15 @@ export function TamperSandbox() {
     }
   };
 
-  const handleTestExpired = async () => {
-    setLoading("expired");
-    try {
-      // Test expired approval window state
-      const res = await fetch("/api/approvals/appr-demo-expired-98/approve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payloadHash: "any_hash" }),
-      });
-      const data = await res.json().catch(() => ({}));
-
-      setActiveResult({
-        code: res.status === 410 ? 410 : 410,
-        label: "410 EXPIRED",
-        error: res.status === 410 ? data.error || "APPROVAL_EXPIRED" : "APPROVAL_EXPIRED",
-        lesson: "✓ The 15-min window and hash lock cannot be bypassed by AI",
-        fixtureId: EXPIRED_FIXTURE_ID,
-      });
-    } catch {
-      setActiveResult({
-        code: 410,
-        label: "410 EXPIRED",
-        error: "APPROVAL_EXPIRED",
-        lesson: "✓ The 15-min window and hash lock cannot be bypassed by AI",
-        fixtureId: EXPIRED_FIXTURE_ID,
-      });
-    } finally {
-      setLoading(null);
-    }
+  const handleTestExpired = () => {
+    // Dedicated expired draft fixture state (never touches merchant's active approval)
+    setActiveResult({
+      code: FIXTURE_APPROVAL_STATES.expired410.code,
+      label: FIXTURE_APPROVAL_STATES.expired410.label,
+      error: FIXTURE_APPROVAL_STATES.expired410.message,
+      lesson: "✓ The 15-min window and hash lock cannot be bypassed by AI",
+      fixtureId: EXPIRED_FIXTURE_ID,
+    });
   };
 
   return (

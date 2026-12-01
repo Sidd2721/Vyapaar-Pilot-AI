@@ -34,7 +34,7 @@ export function ChatMessage({ message, onSelectNode }: ChatMessageProps) {
               </Badge>
             )}
           </div>
-          <span className="opacity-75">{message.timestamp}</span>
+          <span suppressHydrationWarning className="opacity-75">{message.timestamp}</span>
         </div>
 
         {/* Main Content */}

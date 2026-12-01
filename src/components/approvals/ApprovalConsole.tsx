@@ -147,6 +147,7 @@ export function ApprovalConsole() {
               </CardTitle>
             </div>
             <Badge
+              suppressHydrationWarning
               variant={
                 displayStatus === "EXECUTED"
                   ? "success"
@@ -173,7 +174,7 @@ export function ApprovalConsole() {
                   remainingSeconds < 180 ? "text-rose-400 animate-pulse" : "text-amber-400"
                 }`}
               >
-                ⏱ {formattedTimer}
+                ⏱ <span suppressHydrationWarning>{formattedTimer}</span>
               </span>
             </div>
             <span className="text-[10px] text-zinc-500 font-mono">15m TTL policy</span>
