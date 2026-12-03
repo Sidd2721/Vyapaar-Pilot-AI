@@ -1,6 +1,6 @@
 import { getAdminDb, withMerchantContext } from "../db";
 import { canonicalPayloadHash } from "../vanik-brain/hash";
-import { evaluateOffer } from "../vanik-brain/evaluateOffer";
+import { evaluateOffer } from "@/lib/vanik-brain/evaluateOffer";
 import { discountDepthCap, upliftCap } from "../vanik-brain/config";
 import { appendAuditLog } from "./audit";
 import { FIXTURE_APPROVAL } from "../../fixtures/contractFixtures";
@@ -217,7 +217,7 @@ export async function executeApproval(
   try {
     const sql = getAdminDb();
 
-    // Step 1: Atomic single-statement claim
+    // Step 1: Atomic single-statement claim (only when hash matches stored payload_hash)
     const claimed = await sql`
       UPDATE approvals
       SET status = 'EXECUTING', claimed_at = now()
@@ -225,14 +225,15 @@ export async function executeApproval(
         AND merchant_id = ${merchantId}
         AND status = 'PENDING'
         AND expires_at > now()
+        AND payload_hash = ${providedHash}
       RETURNING payload, payload_hash as "payloadHash"
     `;
     dbReachable = true;
 
     if (!claimed[0]) {
-      // Distinguish 404 (not found) vs 410 (expired) vs 409 (already claimed/decided)
+      // Distinguish 404 (not found) vs 410 (expired) vs 409 (already claimed vs hash mismatch)
       const existing = await sql`
-        SELECT status, expires_at as "expiresAt"
+        SELECT status, expires_at as "expiresAt", payload, payload_hash as "payloadHash"
         FROM approvals
         WHERE id = ${approvalId} AND merchant_id = ${merchantId}
         LIMIT 1
@@ -247,21 +248,42 @@ export async function executeApproval(
         return { code: 410, error: "APPROVAL_EXPIRED" };
       }
 
-      return { code: 409, error: "APPROVAL_ALREADY_CLAIMED" };
+      if (row.status !== "PENDING") {
+        return { code: 409, error: "APPROVAL_ALREADY_CLAIMED" };
+      }
+
+      const storedPayload = row.payload as Record<string, unknown>;
+      const storedHash = String(row.payloadHash);
+      const recomputedHash = canonicalPayloadHash(storedPayload);
+      await appendAuditLog({
+        merchantId,
+        actor: actorUuid,
+        actorRole: "merchant",
+        action: "APPROVE_CAMPAIGN_FAILED",
+        objectType: "approvals",
+        objectId: approvalId,
+        meta: {
+          reason: "PAYLOAD_HASH_MISMATCH",
+          storedHash,
+          providedHash,
+          recomputedHash,
+        },
+      }).catch(() => {});
+
+      return { code: 409, error: "PAYLOAD_HASH_MISMATCH" };
     }
 
     const storedPayload = claimed[0].payload as Record<string, unknown>;
     const storedHash = String(claimed[0].payloadHash);
 
-    // Step 2: Recompute SHA-256 directly from the STORED payload
+    // Step 2: Recompute SHA-256 directly from the STORED payload (do NOT mutate status on hash failure)
     const recomputedHash = canonicalPayloadHash(storedPayload);
     if (recomputedHash !== storedHash || providedHash !== recomputedHash) {
       await sql.begin(async (tx) => {
         await tx`
           UPDATE approvals
-          SET status = 'FAILED',
-              failure_reason = 'PAYLOAD_HASH_MISMATCH',
-              decided_by = ${actorUuid}
+          SET status = 'PENDING',
+              claimed_at = NULL
           WHERE id = ${approvalId} AND merchant_id = ${merchantId}
         `;
         await appendAuditLog(
@@ -526,10 +548,156 @@ export async function simulate7dCampaign(
   actorId: string = DEFAULT_ACTOR_ID
 ) {
   const actorUuid = normalizeActorUuid(actorId);
-  const simulatedUpliftPct = 18.5; // Simulated +18.5% volume uplift
-  const targetUpliftPct = 14.3; // Breakeven target
-  const incrementalRevenue = 8450; // ₹8,450 incremental net revenue
-  const netROI = 2.4; // 2.4x return on discount cost
+
+  let payload: Record<string, unknown> | undefined;
+  let productPricing: { price: number; unitCost: number } | undefined;
+  let dailyBaselineRevenues: number[] = [];
+  let baselineOrdersTotal = 0;
+
+  // Read-only RLS lookup of approvals.payload, product pricing, and recent daily baseline
+  try {
+    await withMerchantContext(merchantId, async (tx) => {
+      if (UUID_REGEX.test(approvalId)) {
+        const appRows = await tx`
+          SELECT payload
+          FROM approvals
+          WHERE id = ${approvalId}
+          LIMIT 1
+        `;
+        if (appRows[0]?.payload && typeof appRows[0].payload === "object") {
+          payload = appRows[0].payload as Record<string, unknown>;
+        }
+      }
+
+      const candidatePayload = payload ?? memoryApprovals.get(approvalId)?.payload;
+      const productIds = Array.isArray(candidatePayload?.productIds)
+        ? (candidatePayload.productIds as string[])
+        : [];
+      const firstProductId = productIds[0];
+
+      if (firstProductId && UUID_REGEX.test(firstProductId)) {
+        const prodRows = await tx`
+          SELECT sell_price, unit_cost
+          FROM products
+          WHERE id = ${firstProductId}
+          LIMIT 1
+        `;
+        if (prodRows[0]) {
+          productPricing = {
+            price: Number(prodRows[0].sell_price),
+            unitCost: Number(prodRows[0].unit_cost),
+          };
+        }
+      }
+
+      const horizon = Math.min(14, Math.max(1, Number(candidatePayload?.horizonDays ?? 7) || 7));
+      const txRows = await tx`
+        SELECT
+          to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') as date,
+          COALESCE(SUM(net), 0)::numeric as revenue,
+          COUNT(DISTINCT id)::int as orders
+        FROM transactions
+        GROUP BY 1
+        ORDER BY 1 DESC
+        LIMIT ${horizon}
+      `;
+      if (txRows.length > 0) {
+        dailyBaselineRevenues = [...txRows].reverse().map((r) => Number(r.revenue));
+        baselineOrdersTotal = txRows.reduce((s, r) => s + Number(r.orders), 0);
+      }
+    });
+  } catch {
+    // Offline fallback uses memoryApprovals / canonical payload below
+  }
+
+  if (!payload) {
+    payload = memoryApprovals.get(approvalId)?.payload;
+  }
+  if (!payload) {
+    if (approvalId === "30000000-0000-0000-0000-000000000001") {
+      payload = {
+        discountPct: 5,
+        horizonDays: 7,
+        objective: "Tata Tea Gold 500g volume restoration campaign",
+        productIds: ["10000000-0000-0000-0000-000000000001"],
+        scheduledStart: "2026-11-25T00:00:00Z",
+      };
+    } else if (approvalId.startsWith("appr-demo-") || approvalId === FIXTURE_APPROVAL.id) {
+      payload = FIXTURE_APPROVAL.payload as unknown as Record<string, unknown>;
+    } else {
+      payload = { discountPct: 5, horizonDays: 7 };
+    }
+  }
+
+  const horizonDays = Math.min(14, Math.max(1, Number(payload.horizonDays ?? 7) || 7));
+  const discountPct = Math.max(0, Number(payload.discountPct ?? 0) || 0);
+  const price =
+    typeof payload.price === "number" ? payload.price : productPricing?.price ?? 240;
+  const unitCost =
+    typeof payload.unitCost === "number" ? payload.unitCost : productPricing?.unitCost ?? 180;
+  const discount =
+    typeof payload.discount === "number" ? payload.discount : (price * discountPct) / 100;
+  const baselineUnits = baselineOrdersTotal > 0 ? baselineOrdersTotal : 100;
+
+  const evalResult = evaluateOffer({
+    price,
+    unitCost,
+    discount,
+    baselineUnits,
+    upliftCap,
+  });
+
+  const capPct = upliftCap <= 1 ? upliftCap * 100 : upliftCap;
+  const targetUpliftPct = Number.isFinite(evalResult.breakevenUpliftPct)
+    ? Number(evalResult.breakevenUpliftPct.toFixed(1))
+    : 100;
+
+  let simulatedUpliftPct: number;
+  if (evalResult.verdict === "APPROVED_AS_DRAFT") {
+    const requestedTarget =
+      typeof payload.targetUpliftPct === "number" ? payload.targetUpliftPct : NaN;
+    if (Number.isFinite(requestedTarget) && requestedTarget > targetUpliftPct) {
+      simulatedUpliftPct = Number(Math.min(capPct, requestedTarget).toFixed(1));
+    } else {
+      simulatedUpliftPct = Number(
+        (targetUpliftPct + (capPct - targetUpliftPct) * 0.5).toFixed(1)
+      );
+    }
+  } else {
+    simulatedUpliftPct = Number(Math.min(capPct, Math.max(0, discountPct * 1.5)).toFixed(1));
+  }
+
+  const baselineRevenueTotal =
+    dailyBaselineRevenues.length > 0
+      ? dailyBaselineRevenues.reduce((s, v) => s + v, 0)
+      : baselineUnits * price;
+  const incrementalRevenue = Math.round(baselineRevenueTotal * (simulatedUpliftPct / 100));
+  const ordersUplift = Math.max(0, Math.round(baselineUnits * (simulatedUpliftPct / 100)));
+  const promoDiscountOutlay = Math.max(
+    1,
+    Math.round(baselineRevenueTotal * (1 + simulatedUpliftPct / 100) * (discountPct / 100))
+  );
+  const incrementalProfit = Math.round(ordersUplift * evalResult.unitContribution);
+  const netROI = Number((incrementalProfit / promoDiscountOutlay).toFixed(1));
+
+  const verdict =
+    evalResult.verdict === "APPROVED_AS_DRAFT" && simulatedUpliftPct > targetUpliftPct
+      ? "TARGET_ACHIEVED"
+      : evalResult.verdict === "BLOCKED_ECONOMICS"
+      ? "BLOCKED_ECONOMICS"
+      : "BELOW_BREAKEVEN";
+
+  const avgDailyBaseline = Math.round(baselineRevenueTotal / horizonDays);
+  const breakdown = Array.from({ length: horizonDays }, (_, idx) => {
+    const baselineRevenue = Math.round(dailyBaselineRevenues[idx] ?? avgDailyBaseline);
+    const simulatedRevenue = Math.round(baselineRevenue * (1 + simulatedUpliftPct / 100));
+    return {
+      day: `Day ${idx + 1}`,
+      baselineRevenue,
+      simulatedRevenue,
+      liftPct: simulatedUpliftPct,
+    };
+  });
 
   await withMerchantContext(
     merchantId,
@@ -543,10 +711,12 @@ export async function simulate7dCampaign(
           objectType: "approvals",
           objectId: approvalId,
           meta: {
+            label: "Simulated",
             simulatedUpliftPct,
             targetUpliftPct,
             incrementalRevenue,
             netROI,
+            evalVerdict: evalResult.verdict,
           },
         },
         tx
@@ -559,13 +729,24 @@ export async function simulate7dCampaign(
 
   return {
     approvalId,
-    horizonDays: 7,
+    status: "SIMULATED" as const,
+    label: "Simulated",
+    horizonDays,
     targetUpliftPct,
+    breakevenUpliftPct: targetUpliftPct,
+    targetLiftPct: targetUpliftPct,
+    actualLiftPct: simulatedUpliftPct,
+    simulatedLiftPct: simulatedUpliftPct,
     simulatedUpliftPct,
+    assumedUpliftPct: simulatedUpliftPct,
+    formula: "(baselineUC / promoUC - 1) × 100",
     incrementalRevenue,
+    revenueUplift: incrementalRevenue,
+    ordersUplift,
     netROI,
-    verdict: "TARGET_ACHIEVED",
-    summary: `Simulation for next 7 days indicates +${simulatedUpliftPct}% volume uplift, successfully exceeding the +${targetUpliftPct}% breakeven threshold with ₹${incrementalRevenue.toLocaleString("en-IN")} incremental revenue.`,
+    verdict,
+    breakdown,
+    summary: `Simulated ${horizonDays}-day projection indicates +${simulatedUpliftPct}% volume uplift vs +${targetUpliftPct}% breakeven threshold (+₹${incrementalRevenue.toLocaleString("en-IN")} incremental revenue).`,
   };
 }
 

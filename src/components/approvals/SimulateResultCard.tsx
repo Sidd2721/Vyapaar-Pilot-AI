@@ -33,7 +33,7 @@ export function SimulateResultCard({ result, isReplay = false, onClose }: Simula
   const marginSafetyPct = simulatedLiftPct - breakevenPct;
 
   return (
-    <Card className="border-emerald-500/40 bg-emerald-950/20 backdrop-blur-sm mt-3 animate-fadeIn">
+    <Card className="border-emerald-500/40 bg-emerald-950/20 backdrop-blur-sm mt-3 animate-fadeIn motion-reduce:animate-none">
       <CardHeader className="p-3 sm:p-4 pb-2 border-b border-emerald-900/40">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">

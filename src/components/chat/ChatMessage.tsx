@@ -1,25 +1,50 @@
 "use client";
 
 import React from "react";
-import { Anchor } from "lucide-react";
+import { Anchor, GitBranch } from "lucide-react";
 import { ChatMessageItem } from "@/hooks/useChatStream";
 import { Badge } from "@/components/ui/badge";
 
 interface ChatMessageProps {
   message: ChatMessageItem;
+  isActiveTurn?: boolean;
   onSelectNode?: (nodeId: string) => void;
+  onSelectTurn?: (messageId: string) => void;
 }
 
-export function ChatMessage({ message, onSelectNode }: ChatMessageProps) {
+export function ChatMessage({
+  message,
+  isActiveTurn = false,
+  onSelectNode,
+  onSelectTurn,
+}: ChatMessageProps) {
   const isUser = message.sender === "user";
   const showReplayBadge = Boolean(message.isReplay || message.source === "replay");
+  const hasSnapshot =
+    !isUser &&
+    Boolean(
+      (message.nodes && message.nodes.length > 0) ||
+        (message.toolCalls && message.toolCalls.length > 0) ||
+        message.sessionId
+    );
+
+  const handleLoadTurn = () => {
+    if (hasSnapshot) {
+      onSelectTurn?.(message.id);
+    }
+  };
 
   return (
     <div className={`flex w-full ${isUser ? "justify-end" : "justify-start"} mb-4`}>
       <div
-        className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-3.5 sm:px-4 py-3 text-sm shadow-sm transition-all ${
+        onClick={hasSnapshot ? handleLoadTurn : undefined}
+        className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-3.5 sm:px-4 py-3 text-sm shadow-sm transition-colors ${
           isUser
             ? "bg-gradient-to-br from-[#002970] to-[#0057b8] border border-[#00BAF2]/30 text-white rounded-br-xs"
+            : isActiveTurn
+            ? "bg-[#0B1120] border border-[#00BAF2]/60 ring-1 ring-[#00BAF2]/30 text-slate-100 rounded-bl-xs cursor-pointer"
+            : hasSnapshot
+            ? "bg-[#0B1120] border border-slate-800/90 hover:border-[#00BAF2]/40 text-slate-100 rounded-bl-xs cursor-pointer"
             : "bg-[#0B1120] border border-slate-800/90 text-slate-100 rounded-bl-xs"
         }`}
       >
@@ -99,8 +124,14 @@ export function ChatMessage({ message, onSelectNode }: ChatMessageProps) {
                           <button
                             key={refId}
                             type="button"
-                            onClick={() => onSelectNode?.(refId)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#00BAF2]/10 hover:bg-[#00BAF2]/20 text-[#00BAF2] border border-[#00BAF2]/30 transition-colors cursor-pointer max-w-full break-all"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (hasSnapshot && !isActiveTurn) {
+                                onSelectTurn?.(message.id);
+                              }
+                              onSelectNode?.(refId);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#00BAF2]/10 hover:bg-[#00BAF2]/20 text-[#00BAF2] border border-[#00BAF2]/30 transition-colors cursor-pointer max-w-full break-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
                           >
                             <Anchor className="w-2.5 h-2.5 shrink-0" />
                             <span>{refId}</span>
@@ -112,6 +143,32 @@ export function ChatMessage({ message, onSelectNode }: ChatMessageProps) {
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* Per-turn DAG Snapshot Switcher */}
+        {hasSnapshot && (
+          <div className="mt-2.5 pt-2 border-t border-slate-800/70 flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-[10px] font-mono text-slate-400 tabular-nums">
+              {message.nodes?.length ?? 0} nodes · {message.toolCalls?.length ?? 0} tools
+            </span>
+            <button
+              type="button"
+              data-testid="chat-turn-snapshot"
+              aria-pressed={isActiveTurn}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleLoadTurn();
+              }}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2] ${
+                isActiveTurn
+                  ? "bg-[#00BAF2]/20 text-[#00BAF2] border border-[#00BAF2]/40 font-semibold"
+                  : "bg-slate-900 text-slate-300 hover:text-[#00BAF2] border border-slate-800 hover:border-[#00BAF2]/40"
+              }`}
+            >
+              <GitBranch className="w-2.5 h-2.5 shrink-0" />
+              <span>{isActiveTurn ? "Active in Evidence" : "Load Turn DAG"}</span>
+            </button>
           </div>
         )}
       </div>

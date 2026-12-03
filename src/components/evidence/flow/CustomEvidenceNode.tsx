@@ -2,6 +2,7 @@
 
 import React, { memo } from "react";
 import { Handle, Position, NodeProps } from "@xyflow/react";
+import { motion, useReducedMotion } from "framer-motion";
 
 export interface CustomEvidenceNodeData {
   id: string;
@@ -10,13 +11,15 @@ export interface CustomEvidenceNodeData {
   confidence?: number;
   metricValue?: string;
   isRootCause?: boolean;
+  staggerIndex?: number;
 }
 
 export const CustomEvidenceNode = memo(function CustomEvidenceNode({
   data,
   selected,
 }: NodeProps & { data: CustomEvidenceNodeData }) {
-  const { title, kind, confidence, metricValue, isRootCause, id } = data;
+  const { title, kind, confidence, metricValue, isRootCause, id, staggerIndex = 0 } = data;
+  const shouldReduceMotion = useReducedMotion();
 
   const kindBadgeClass = (() => {
     switch (kind) {
@@ -33,12 +36,25 @@ export const CustomEvidenceNode = memo(function CustomEvidenceNode({
   })();
 
   const confidencePct = confidence !== undefined ? Math.round(confidence * 100) : 85;
+  const confidenceScale = Math.min(1, Math.max(0, confidencePct / 100));
 
   return (
-    <div
+    <motion.div
       data-testid="evidence-flow-node"
       data-node-id={id}
-      className={`relative w-56 rounded-xl bg-[#0B1120]/95 border p-3 shadow-xl backdrop-blur-sm transition-all text-left cursor-pointer ${
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={
+        shouldReduceMotion
+          ? { duration: 0 }
+          : {
+              type: "spring",
+              damping: 26,
+              stiffness: 320,
+              delay: Math.min(staggerIndex * 0.06, 0.36),
+            }
+      }
+      className={`relative w-56 rounded-xl bg-[#0B1120]/95 border p-3 shadow-xl backdrop-blur-sm transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2] ${
         selected
           ? "border-[#CCFF00] ring-2 ring-[#CCFF00]/75 shadow-[#CCFF00]/15"
           : isRootCause
@@ -59,7 +75,7 @@ export const CustomEvidenceNode = memo(function CustomEvidenceNode({
           {kind}
         </span>
         {isRootCause && (
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse">
+          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse motion-reduce:animate-none">
             ROOT CAUSE
           </span>
         )}
@@ -81,8 +97,8 @@ export const CustomEvidenceNode = memo(function CustomEvidenceNode({
         </div>
         <div className="h-1 w-full bg-slate-800 rounded-full overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-[#00BAF2] to-[#CCFF00] rounded-full transition-all"
-            style={{ width: `${confidencePct}%` }}
+            className="h-full w-full origin-left bg-gradient-to-r from-[#00BAF2] to-[#CCFF00] rounded-full transition-transform duration-400 motion-reduce:transition-none"
+            style={{ transform: `scaleX(${confidenceScale})` }}
           />
         </div>
       </div>
@@ -92,7 +108,7 @@ export const CustomEvidenceNode = memo(function CustomEvidenceNode({
         position={Position.Bottom}
         className="w-2.5 h-2.5 !bg-slate-600 border border-[#050814]"
       />
-    </div>
+    </motion.div>
   );
 });
 CustomEvidenceNode.displayName = "CustomEvidenceNode";

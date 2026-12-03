@@ -33,7 +33,7 @@ export function InvestigationSteps({
           <span className="relative flex h-2 w-2">
             {currentStep ? (
               <>
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00BAF2] opacity-75" />
+                <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-[#00BAF2] opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00BAF2]" />
               </>
             ) : streamError ? (
@@ -63,7 +63,7 @@ export function InvestigationSteps({
       {/* Active Step Indicator */}
       {currentStep && (
         <div className="flex items-center gap-2 rounded-lg bg-[#002970]/40 border border-[#00BAF2]/30 p-2 text-[#00BAF2] font-medium mb-3">
-          <Loader2 className="animate-spin h-3.5 w-3.5 text-[#00BAF2] shrink-0" />
+          <Loader2 className="animate-spin motion-reduce:animate-none h-3.5 w-3.5 text-[#00BAF2] shrink-0" />
           <span className="truncate">{currentStep}</span>
         </div>
       )}
@@ -82,7 +82,7 @@ export function InvestigationSteps({
             <button
               type="button"
               onClick={onTriggerReplay}
-              className="shrink-0 px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-[10px] font-semibold cursor-pointer"
+              className="shrink-0 px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-[10px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
             >
               Load REPLAY
             </button>

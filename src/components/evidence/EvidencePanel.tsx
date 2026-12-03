@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { GitBranch, LayoutList, X, ArrowRight, Info, Play } from "lucide-react";
 import { useEvidenceGraph } from "@/hooks/useEvidenceGraph";
 import { ToolCallItem } from "@/hooks/useChatStream";
@@ -17,7 +18,7 @@ const EvidenceFlowCanvas = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-[420px] rounded-xl border border-slate-800 bg-[#0B1120]/70 p-6 flex items-center justify-center text-xs text-slate-400 animate-pulse">
+      <div className="w-full h-[420px] rounded-xl border border-slate-800 bg-[#0B1120]/70 p-6 flex items-center justify-center text-xs text-slate-400 animate-pulse motion-reduce:animate-none">
         Loading interactive DAG canvas...
       </div>
     ),
@@ -62,6 +63,7 @@ export function EvidencePanel({
   const [filterTab, setFilterTab] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"canvas" | "cards">("canvas");
   const inspectorRef = useRef<HTMLDivElement>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   const activeSelectedId = propSelectedNodeId !== undefined ? propSelectedNodeId : selectedNode?.id ?? null;
   const activeSelectedNode = activeSelectedId ? nodes.find((n) => n.id === activeSelectedId) ?? null : null;
@@ -70,14 +72,32 @@ export function EvidencePanel({
 
   useEffect(() => {
     if (propSelectedNodeId && inspectorRef.current) {
-      inspectorRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      inspectorRef.current.scrollIntoView({
+        behavior: shouldReduceMotion ? "auto" : "smooth",
+        block: "nearest",
+      });
     }
-  }, [propSelectedNodeId]);
+  }, [propSelectedNodeId, shouldReduceMotion]);
 
-  const handleSelect = (id: string) => {
-    setSelectedNodeId(id || null);
-    onSelectNode?.(id || null);
-  };
+  const handleSelect = useCallback(
+    (id: string) => {
+      setSelectedNodeId(id || null);
+      onSelectNode?.(id || null);
+    },
+    [onSelectNode, setSelectedNodeId]
+  );
+
+  // Close Node Inspector / missing node notice on Escape
+  useEffect(() => {
+    if (!activeSelectedId) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        handleSelect("");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeSelectedId, handleSelect]);
 
   const filteredNodes = nodes.filter((n) => {
     if (filterTab === "facts") {
@@ -96,6 +116,8 @@ export function EvidencePanel({
   const filteredEdges = edges.filter(
     (e) => filteredNodeIds.has(e.src) && filteredNodeIds.has(e.dst)
   );
+
+  const viewKey = filteredNodes.length === 0 ? "empty" : viewMode;
 
   return (
     <div className="flex flex-col h-full bg-[#050814] border-r border-slate-800/90 overflow-y-auto min-w-0">
@@ -116,7 +138,7 @@ export function EvidencePanel({
             )}
           </div>
           {isLoading && (
-            <span className="text-xs text-[#00BAF2] animate-pulse flex items-center gap-1.5 shrink-0">
+            <span className="text-xs text-[#00BAF2] animate-pulse motion-reduce:animate-none flex items-center gap-1.5 shrink-0">
               <span className="h-1.5 w-1.5 rounded-full bg-[#00BAF2]" /> Syncing Graph...
             </span>
           )}
@@ -125,16 +147,16 @@ export function EvidencePanel({
         {/* Filter Tabs */}
         <Tabs value={filterTab} onValueChange={setFilterTab}>
           <TabsList className="w-full justify-between overflow-x-auto">
-            <TabsTrigger value="all" className="text-[11px] sm:text-xs">
+            <TabsTrigger value="all" className="text-[11px] sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]">
               All ({nodes.length})
             </TabsTrigger>
-            <TabsTrigger value="facts" className="text-[11px] sm:text-xs">
+            <TabsTrigger value="facts" className="text-[11px] sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]">
               Facts
             </TabsTrigger>
-            <TabsTrigger value="hypotheses" className="text-[11px] sm:text-xs">
+            <TabsTrigger value="hypotheses" className="text-[11px] sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]">
               Hypotheses
             </TabsTrigger>
-            <TabsTrigger value="recommendations" className="text-[11px] sm:text-xs">
+            <TabsTrigger value="recommendations" className="text-[11px] sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]">
               Actions
             </TabsTrigger>
           </TabsList>
@@ -149,7 +171,7 @@ export function EvidencePanel({
             <button
               type="button"
               onClick={retry}
-              className="shrink-0 px-2.5 py-1 rounded bg-rose-900/50 hover:bg-rose-800/60 text-rose-100 text-[11px] font-medium cursor-pointer"
+              className="shrink-0 px-2.5 py-1 rounded bg-rose-900/50 hover:bg-rose-800/60 text-rose-100 text-[11px] font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
             >
               Retry
             </button>
@@ -158,7 +180,7 @@ export function EvidencePanel({
 
         {/* Loading State Skeleton */}
         {isLoading && nodes.length === 0 && (
-          <div className="rounded-xl border border-slate-800 bg-[#0B1120]/70 p-6 text-center text-xs text-slate-400 animate-pulse">
+          <div className="rounded-xl border border-slate-800 bg-[#0B1120]/70 p-6 text-center text-xs text-slate-400 animate-pulse motion-reduce:animate-none">
             Loading audited evidence graph...
           </div>
         )}
@@ -177,7 +199,8 @@ export function EvidencePanel({
               <button
                 type="button"
                 onClick={() => setViewMode("canvas")}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                aria-pressed={viewMode === "canvas"}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2] ${
                   viewMode === "canvas"
                     ? "bg-slate-800 text-[#00BAF2] font-semibold"
                     : "text-slate-400 hover:text-slate-200"
@@ -189,7 +212,8 @@ export function EvidencePanel({
               <button
                 type="button"
                 onClick={() => setViewMode("cards")}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                aria-pressed={viewMode === "cards"}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2] ${
                   viewMode === "cards"
                     ? "bg-slate-800 text-[#00BAF2] font-semibold"
                     : "text-slate-400 hover:text-slate-200"
@@ -201,36 +225,47 @@ export function EvidencePanel({
             </div>
           </div>
 
-          {filteredNodes.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-500">
-              No evidence nodes match the selected filter.
-            </div>
-          ) : viewMode === "canvas" ? (
-            <EvidenceFlowCanvas
-              nodes={filteredNodes}
-              edges={filteredEdges}
-              selectedNodeId={activeSelectedId}
-              onSelectNode={handleSelect}
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-2.5">
-              {filteredNodes.map((node) => (
-                <EvidenceNodeCard
-                  key={node.id}
-                  node={node}
-                  isSelected={node.id === activeSelectedId}
-                  onSelect={handleSelect}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={viewKey}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
+              transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.24, ease: "easeOut" }}
+            >
+              {filteredNodes.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-500">
+                  No evidence nodes match the selected filter.
+                </div>
+              ) : viewMode === "canvas" ? (
+                <EvidenceFlowCanvas
+                  nodes={filteredNodes}
+                  edges={filteredEdges}
+                  selectedNodeId={activeSelectedId}
+                  onSelectNode={handleSelect}
                 />
-              ))}
-            </div>
-          )}
+              ) : (
+                <div className="grid grid-cols-1 gap-2.5">
+                  {filteredNodes.map((node, index) => (
+                    <EvidenceNodeCard
+                      key={node.id}
+                      node={node}
+                      index={index}
+                      isSelected={node.id === activeSelectedId}
+                      onSelect={handleSelect}
+                    />
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* Missing Referenced Node Notice (e.g. Growth Radar pre-session nodeId) */}
         {missingReferencedNodeId && (
           <div
             ref={inspectorRef}
-            className="rounded-xl border border-[#00BAF2]/40 bg-[#00BAF2]/5 p-3 text-xs text-slate-300 flex items-start justify-between gap-3 animate-fadeIn"
+            className="rounded-xl border border-[#00BAF2]/40 bg-[#00BAF2]/5 p-3 text-xs text-slate-300 flex items-start justify-between gap-3 animate-fadeIn motion-reduce:animate-none"
           >
             <div className="flex items-start gap-2 min-w-0">
               <Info className="w-4 h-4 text-[#00BAF2] shrink-0 mt-0.5" />
@@ -254,7 +289,7 @@ export function EvidencePanel({
                           : "Meri sales kam kyu ho rahi hai?";
                       onRunInvestigation(prompt);
                     }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#00BAF2]/15 hover:bg-[#00BAF2]/25 text-[#00BAF2] border border-[#00BAF2]/40 text-[11px] font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#00BAF2]/15 hover:bg-[#00BAF2]/25 text-[#00BAF2] border border-[#00BAF2]/40 text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
                   >
                     <Play className="w-3 h-3" />
                     <span>Run Investigation in Chat</span>
@@ -265,7 +300,7 @@ export function EvidencePanel({
             <button
               type="button"
               onClick={() => handleSelect("")}
-              className="text-slate-400 hover:text-slate-200 text-xs shrink-0 cursor-pointer"
+              className="text-slate-400 hover:text-slate-200 text-xs shrink-0 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
               aria-label="Dismiss notice"
             >
               <X className="w-4 h-4" />
@@ -275,8 +310,8 @@ export function EvidencePanel({
 
         {/* Selected Node Inspector Drawer/Card */}
         {activeSelectedNode ? (
-          <div ref={inspectorRef}>
-            <Card className="border-[#00BAF2]/50 bg-[#0B1120] shadow-xl animate-fadeIn">
+          <div ref={inspectorRef} data-testid="node-inspector">
+            <Card className="border-[#00BAF2]/50 bg-[#0B1120] shadow-xl animate-fadeIn motion-reduce:animate-none">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between gap-2">
                   <CardTitle className="text-xs uppercase font-mono tracking-wider text-[#00BAF2] truncate">
@@ -285,7 +320,8 @@ export function EvidencePanel({
                   <button
                     type="button"
                     onClick={() => handleSelect("")}
-                    className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-100 text-xs shrink-0 cursor-pointer"
+                    aria-label="Close Node Inspector"
+                    className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-100 text-xs shrink-0 cursor-pointer rounded px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
                   >
                     <X className="w-3.5 h-3.5" />
                     <span>Close</span>
@@ -369,7 +405,7 @@ export function EvidencePanel({
                             <button
                               type="button"
                               onClick={() => handleSelect(edge.src)}
-                              className="text-[#00BAF2] hover:underline cursor-pointer"
+                              className="text-[#00BAF2] hover:underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
                             >
                               {edge.src}
                             </button>
@@ -377,7 +413,7 @@ export function EvidencePanel({
                             <button
                               type="button"
                               onClick={() => handleSelect(edge.dst)}
-                              className="text-[#00BAF2] hover:underline cursor-pointer"
+                              className="text-[#00BAF2] hover:underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
                             >
                               {edge.dst}
                             </button>

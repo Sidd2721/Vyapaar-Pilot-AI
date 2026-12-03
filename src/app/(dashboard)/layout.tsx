@@ -38,15 +38,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="hidden md:flex items-center gap-2 pl-3 border-l border-slate-800 text-xs shrink-0">
             <Store className="w-3.5 h-3.5 text-[#00BAF2]" />
             <span className="text-slate-500">Merchant:</span>
-            <span className="font-semibold text-slate-200 bg-[#050814]/80 px-2.5 py-0.5 rounded-md border border-slate-800">
-              Chai Point (Indiranagar)
+            <span
+              data-testid="merchant-profile-label"
+              className="font-semibold text-slate-200 bg-[#050814]/80 px-2.5 py-0.5 rounded-md border border-slate-800"
+            >
+              Sharma Kirana Store · Jaipur
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/40 border border-emerald-800/50 text-[11px] text-emerald-400 font-medium">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse motion-reduce:animate-none" />
             <span>vanik-brain kernel active</span>
           </div>
 
@@ -58,7 +61,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Link
             href="/"
             title="Back to Overview"
-            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white bg-slate-900/80 hover:bg-slate-800 border border-slate-800 transition-colors"
+            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white bg-slate-900/80 hover:bg-slate-800 border border-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
           >
             <ArrowLeft className="w-3 h-3" />
             <span className="hidden sm:inline">Overview</span>
@@ -67,7 +70,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Link
             href="/login"
             title="Switch Merchant / Sign In"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-[#CCFF00] bg-slate-900/80 hover:bg-slate-800 border border-slate-800 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-[#CCFF00] bg-slate-900/80 hover:bg-slate-800 border border-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
           >
             <LogIn className="w-3 h-3" />
             <span className="hidden md:inline">Account</span>

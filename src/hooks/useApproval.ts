@@ -2,7 +2,7 @@
 
 import confetti from "canvas-confetti";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   ApprovalRecord,
   Simulate7dResult,
@@ -65,15 +65,34 @@ function normalizeSimulate7dResponse(
   };
 }
 
+type FailedApprovalAction =
+  | { type: "approve" }
+  | { type: "reject"; reason: string };
+
 export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APPROVAL) {
   const [approval, setApproval] = useState<ApprovalRecord | null>(initialApproval);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
+  const [lastFailedAction, setLastFailedAction] = useState<FailedApprovalAction | null>(null);
 
   const [isSimulating, setIsSimulating] = useState(false);
   const [simulateResult, setSimulateResult] = useState<Simulate7dResult | null>(null);
   const [isSimulationReplay, setIsSimulationReplay] = useState(false);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const simulateAbortRef = useRef<AbortController | null>(null);
+  const unmountedRef = useRef(false);
+
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      abortControllerRef.current?.abort();
+      simulateAbortRef.current?.abort();
+    };
+  }, []);
 
   // Expiry countdown calculations
   const [now, setNow] = useState(() => Date.now());
@@ -101,34 +120,77 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
     return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   }, [remainingSeconds]);
 
-  // Approve action
+  // Approve action — EXECUTED state, confetti & audio occur ONLY when server confirms (res.ok)
   const approve = useCallback(async (): Promise<boolean> => {
-    if (!approval || isSubmitting || approval.status !== "PENDING" || isExpired) return false;
+    if (!approval || isSubmitting || approval.status !== "PENDING") return false;
+    if (isExpired) {
+      setApproval((prev) => (prev ? { ...prev, status: "EXPIRED" } : prev));
+      setActionError("Expired (410): 15-minute approval window has lapsed.");
+      setActionSuccess(null);
+      setCanRetry(false);
+      setLastFailedAction(null);
+      return false;
+    }
+
     setIsSubmitting(true);
     setActionError(null);
     setActionSuccess(null);
+    setCanRetry(false);
+    setLastFailedAction(null);
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     try {
       const res = await fetch(`/api/approvals/${approval.id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payloadHash: approval.payload_hash })
+        body: JSON.stringify({ payloadHash: approval.payload_hash }),
+        signal: controller.signal
       });
 
       if (res.ok) {
         setApproval((prev) => (prev ? { ...prev, status: "EXECUTED" } : prev));
         setActionSuccess("Campaign approved and scheduled in Action Engine! Audit entry created.");
+        setCanRetry(false);
+        setLastFailedAction(null);
         try {
-          confetti({ particleCount: 50, spread: 60 });
+          const prefersReduced =
+            typeof window !== "undefined" &&
+            window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          if (!prefersReduced) {
+            confetti({ particleCount: 50, spread: 60 });
+          }
         } catch {
           // Ignore in non-browser/canvas environments
         }
         return true;
       } else if (res.status === 409) {
-        const body = await res.json().catch(() => ({} as { error?: string }));
-        if (body.error === "APPROVAL_ALREADY_CLAIMED") {
+        const body = await res
+          .json()
+          .catch(
+            () =>
+              ({} as {
+                error?: string;
+                status?: string;
+                currentStatus?: string;
+                alreadyExecuted?: boolean;
+              })
+          );
+        const confirmedExecuted =
+          body.error === "APPROVAL_ALREADY_CLAIMED" &&
+          (body.status === "EXECUTED" ||
+            body.currentStatus === "EXECUTED" ||
+            body.alreadyExecuted === true);
+
+        if (confirmedExecuted) {
           setApproval((prev) => (prev ? { ...prev, status: "EXECUTED" } : prev));
           setActionSuccess("Campaign draft was already executed in this server session.");
+          return false;
+        }
+        if (body.error === "APPROVAL_ALREADY_CLAIMED") {
+          setActionError("Approval already claimed (409): Draft is no longer pending on the server.");
           return false;
         }
         setActionError("Security Conflict (409): Canonical payload hash mismatch! Precondition tampered.");
@@ -139,59 +201,103 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
         const body = await res.json().catch(() => ({} as { detail?: string }));
         setActionError(`Precondition Failed (412): ${body.detail || "Database constraints not met."}`);
       } else if (res.status === 404) {
-        // Unwired preview route fallback
-        setApproval((prev) => (prev ? { ...prev, status: "EXECUTED" } : prev));
-        setActionSuccess("Campaign approved and scheduled (Demo REPLAY verified).");
-        return false;
+        setActionError("Approval not found (404): Could not confirm draft on server. Please retry.");
+        setCanRetry(true);
+        setLastFailedAction({ type: "approve" });
       } else {
         const body = await res.json().catch(() => ({} as { error?: string; detail?: string }));
         setActionError(`Approval failed (${res.status}): ${body.detail || body.error || "Server error"}`);
+        if (res.status >= 500 || res.status === 408 || res.status === 429) {
+          setCanRetry(true);
+          setLastFailedAction({ type: "approve" });
+        }
       }
       return false;
-    } catch {
-      // Offline / network error fallback for local preview
-      setApproval((prev) => (prev ? { ...prev, status: "EXECUTED" } : prev));
-      setActionSuccess("Campaign approved and scheduled (Offline Demo REPLAY).");
+    } catch (err) {
+      if (unmountedRef.current && err instanceof Error && err.name === "AbortError") {
+        return false;
+      }
+      setActionError("Network error: Could not reach the Approval Engine. Please retry.");
+      setCanRetry(true);
+      setLastFailedAction({ type: "approve" });
       return false;
     } finally {
-      setIsSubmitting(false);
+      if (!unmountedRef.current) {
+        setIsSubmitting(false);
+      }
     }
   }, [approval, isSubmitting, isExpired]);
 
-  // Reject action
+  // Reject action — REJECTED state only when server confirms (res.ok)
   const reject = useCallback(
     async (reason = "Merchant rejected draft from Cockpit UI") => {
-      if (!approval || isSubmitting || approval.status !== "PENDING" || isExpired) return;
+      if (!approval || isSubmitting || approval.status !== "PENDING") return;
+      if (isExpired) {
+        setApproval((prev) => (prev ? { ...prev, status: "EXPIRED" } : prev));
+        setActionError("Expired (410): 15-minute approval window has lapsed.");
+        setActionSuccess(null);
+        setCanRetry(false);
+        setLastFailedAction(null);
+        return;
+      }
+
       setIsSubmitting(true);
       setActionError(null);
       setActionSuccess(null);
+      setCanRetry(false);
+      setLastFailedAction(null);
+
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
       try {
         const res = await fetch(`/api/approvals/${approval.id}/reject`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reason })
+          body: JSON.stringify({ reason }),
+          signal: controller.signal
         });
 
         if (res.ok) {
           setApproval((prev) => (prev ? { ...prev, status: "REJECTED" } : prev));
           setActionSuccess("Campaign draft rejected and archived.");
         } else if (res.status === 404) {
-          setApproval((prev) => (prev ? { ...prev, status: "REJECTED" } : prev));
-          setActionSuccess("Campaign draft rejected and archived (Demo REPLAY verified).");
+          setActionError("Approval not found (404): Could not confirm draft rejection on server. Please retry.");
+          setCanRetry(true);
+          setLastFailedAction({ type: "reject", reason });
         } else {
           const body = await res.json().catch(() => ({} as { error?: string; detail?: string }));
           setActionError(`Reject failed (${res.status}): ${body.detail || body.error || "Server error"}`);
+          if (res.status >= 500 || res.status === 408 || res.status === 429) {
+            setCanRetry(true);
+            setLastFailedAction({ type: "reject", reason });
+          }
         }
-      } catch {
-        setApproval((prev) => (prev ? { ...prev, status: "REJECTED" } : prev));
-        setActionSuccess("Campaign draft rejected and archived (Offline Demo REPLAY).");
+      } catch (err) {
+        if (unmountedRef.current && err instanceof Error && err.name === "AbortError") {
+          return;
+        }
+        setActionError("Network error: Could not reach the Approval Engine to reject draft. Please retry.");
+        setCanRetry(true);
+        setLastFailedAction({ type: "reject", reason });
       } finally {
-        setIsSubmitting(false);
+        if (!unmountedRef.current) {
+          setIsSubmitting(false);
+        }
       }
     },
     [approval, isSubmitting, isExpired]
   );
+
+  const retry = useCallback(async (): Promise<boolean> => {
+    if (!lastFailedAction) return false;
+    if (lastFailedAction.type === "approve") {
+      return approve();
+    }
+    await reject(lastFailedAction.reason);
+    return false;
+  }, [lastFailedAction, approve, reject]);
 
   // Simulate +7d action
   const simulate7d = useCallback(async () => {
@@ -199,10 +305,15 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
     setIsSimulating(true);
     setActionError(null);
 
+    simulateAbortRef.current?.abort();
+    const controller = new AbortController();
+    simulateAbortRef.current = controller;
+
     try {
       const res = await fetch(`/api/approvals/${approval.id}/simulate-7d`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal
       });
 
       if (res.ok) {
@@ -218,12 +329,17 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
         const body = await res.json().catch(() => ({} as { error?: string; detail?: string }));
         setActionError(`Simulation failed (${res.status}): ${body.detail || body.error || "Server error"}`);
       }
-    } catch {
+    } catch (err) {
+      if (unmountedRef.current && err instanceof Error && err.name === "AbortError") {
+        return;
+      }
       await new Promise((r) => setTimeout(r, 400));
       setSimulateResult(FIXTURE_SIMULATE_7D);
       setIsSimulationReplay(true);
     } finally {
-      setIsSimulating(false);
+      if (!unmountedRef.current) {
+        setIsSimulating(false);
+      }
     }
   }, [approval]);
 
@@ -240,11 +356,13 @@ export function useApproval(initialApproval: ApprovalRecord | null = FIXTURE_APP
     isSubmitting,
     actionError,
     actionSuccess,
+    canRetry,
     isSimulating,
     simulateResult,
     isSimulationReplay,
     approve,
     reject,
+    retry,
     simulate7d,
     clearSimulation
   };

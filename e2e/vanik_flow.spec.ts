@@ -8,6 +8,10 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
     await page.goto("/login");
     await expect(page).toHaveTitle(/VyaparPilot/);
     await expect(page.locator("h1")).toContainText("VyaparPilot AI");
+    await page.screenshot({
+      path: "C:/Users/avadu/.gemini/antigravity/brain/5e0896d1-b057-4932-be12-ae3eed5b705d/screenshots/login_page.png",
+      fullPage: true,
+    });
 
     // 2. Click Quick Demo Login
     const quickLoginBtn = page.locator("#quick-demo-login");
@@ -17,7 +21,13 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
     // 3. Verify redirection to Cockpit Dashboard
     await page.waitForURL("/demo", { timeout: 15000 });
     await expect(page.locator("header")).toContainText("VyaparPilot AI");
-    await expect(page.locator("header")).toContainText("Chai Point");
+    await expect(page.locator("header")).toContainText("Sharma Kirana Store · Jaipur");
+
+    // Capture login/demo cockpit screenshots for verification proof
+    await page.screenshot({
+      path: "C:/Users/avadu/.gemini/antigravity/brain/5e0896d1-b057-4932-be12-ae3eed5b705d/screenshots/demo_cockpit.png",
+      fullPage: true,
+    });
 
     // 4. Send the Hinglish diagnostic question
     const chatInput = page.locator(
@@ -47,11 +57,21 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
     ).toBeVisible();
   });
 
-  test("2. Approval Flow: Canonical SHA-256 hash -> Merchant approves -> Status becomes EXECUTED -> Simulate +7d", async ({
+  test("2. Approval Flow: 404 honesty + retry -> Canonical SHA-256 hash -> Merchant approves -> Status becomes EXECUTED -> Simulate +7d", async ({
     page,
   }) => {
-    // Intercept approve route to return verified 200 EXECUTED state
+    // First approve attempt returns 404 to prove useApproval honesty; retry returns 200 EXECUTED
+    let approveAttempt = 0;
     await page.route("**/api/approvals/*/approve", async (route) => {
+      approveAttempt += 1;
+      if (approveAttempt === 1) {
+        await route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "APPROVAL_NOT_FOUND" }),
+        });
+        return;
+      }
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -74,11 +94,17 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
     const hashLabel = page.locator("text=Canonical Payload SHA-256");
     await expect(hashLabel).toBeVisible();
 
-    // 3. Click Approve Draft
+    // 3. Click Approve Draft -> 404 must NOT flip to EXECUTED and must show Retry
     const approveBtn = page.locator('button:has-text("Approve Draft")');
     if (await approveBtn.isVisible()) {
       await approveBtn.click();
-      // Verify status transitions to EXECUTED
+      await expect(page.locator("text=Approval not found (404)")).toBeVisible({ timeout: 10000 });
+      await expect(page.locator("text=EXECUTED")).toHaveCount(0);
+
+      // Retry -> 200 transitions status to EXECUTED
+      const retryBtn = page.locator('button:has-text("Retry")');
+      await expect(retryBtn).toBeVisible();
+      await retryBtn.click();
       await expect(page.locator("text=EXECUTED").first()).toBeVisible({ timeout: 10000 });
     }
 
@@ -134,12 +160,9 @@ test.describe("VANIK (वणिक्) v1.1-lean End-to-End Suite", () => {
     await expect(page.locator("#breakeven-uplift")).toContainText("+100.0%");
     await expect(page.locator("#unit-contribution")).toContainText("₹20");
 
-    // Save screenshot to docs/evidence and artifact directory
+    // Save screenshot to artifact directory
     await page.locator("#simulator").screenshot({
-      path: "docs/evidence/profit-simulator-blocked-d20.png",
-    });
-    await page.locator("#simulator").screenshot({
-      path: "C:/Users/avadu/.gemini/antigravity/brain/1534ac94-fe3b-42ad-a595-2acb0bc3d331/screenshots/profit-simulator-blocked-d20.png",
+      path: "C:/Users/avadu/.gemini/antigravity/brain/5e0896d1-b057-4932-be12-ae3eed5b705d/screenshots/profit-simulator-blocked-d20.png",
     });
   });
 });

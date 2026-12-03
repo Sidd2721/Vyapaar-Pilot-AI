@@ -169,8 +169,8 @@ export function DecompositionChart({ decomposition }: DecompositionChartProps) {
                 </div>
                 <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
                   <div
-                    className={`h-full ${d.color} rounded-full transition-all duration-300`}
-                    style={{ width: `${Math.min(100, Math.max(0, d.share))}%` }}
+                    className={`h-full w-full origin-left ${d.color} rounded-full transition-transform duration-400 motion-reduce:transition-none`}
+                    style={{ transform: `scaleX(${Math.min(100, Math.max(0, d.share)) / 100})` }}
                   />
                 </div>
                 <p className="text-[10px] text-slate-400">{d.description}</p>

@@ -50,11 +50,13 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
     isSubmitting,
     actionError,
     actionSuccess,
+    canRetry,
     isSimulating,
     simulateResult,
     isSimulationReplay,
     approve,
     reject,
+    retry,
     simulate7d,
     clearSimulation
   } = approvalState ?? fallbackState;
@@ -98,6 +100,13 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
 
   const handleApprove = async () => {
     const approved = await approve();
+    if (approved) {
+      playSoundboxChime(approval.payload);
+    }
+  };
+
+  const handleRetry = async () => {
+    const approved = await retry();
     if (approved) {
       playSoundboxChime(approval.payload);
     }
@@ -147,7 +156,7 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
               <span className="text-slate-400 text-xs">Approval Window:</span>
               <span
                 className={`inline-flex items-center gap-1 font-mono text-sm font-bold tabular-nums ${
-                  remainingSeconds < 180 ? "text-rose-400 animate-pulse" : "text-amber-400"
+                  remainingSeconds < 180 ? "text-rose-400 animate-pulse motion-reduce:animate-none" : "text-amber-400"
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
@@ -183,7 +192,7 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
             </div>
 
             {showShaTooltip && (
-              <div className="rounded-lg bg-[#002970]/40 border border-[#00BAF2]/30 p-2.5 text-[11px] text-slate-200 space-y-1 animate-fadeIn leading-relaxed">
+              <div className="rounded-lg bg-[#002970]/40 border border-[#00BAF2]/30 p-2.5 text-[11px] text-slate-200 space-y-1 animate-fadeIn motion-reduce:animate-none leading-relaxed">
                 <p className="font-medium">
                   Ye hash campaign ko lock karta hai — AI baad mein price ya discount badal nahi sakta.
                 </p>
@@ -264,7 +273,7 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
                 )}
               </button>
               {showCanonicalJson && (
-                <pre className="rounded-lg bg-[#050814] p-2 border border-slate-800 font-mono text-[10px] text-slate-400 whitespace-pre-wrap break-all max-h-36 overflow-y-auto select-all animate-fadeIn">
+                <pre className="rounded-lg bg-[#050814] p-2 border border-slate-800 font-mono text-[10px] text-slate-400 whitespace-pre-wrap break-all max-h-36 overflow-y-auto select-all animate-fadeIn motion-reduce:animate-none">
                   {canonicalPayloadJson}
                 </pre>
               )}
@@ -283,7 +292,7 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
                 onClick={() =>
                   setActivePreviewState((prev) => (prev === "tampered409" ? null : "tampered409"))
                 }
-                className={`flex-1 min-w-[92px] px-2 py-1.5 rounded-md text-[10px] font-mono border cursor-pointer transition-all text-center ${
+                className={`flex-1 min-w-[92px] px-2 py-1.5 rounded-md text-[10px] font-mono border cursor-pointer transition-colors motion-reduce:transition-none text-center ${
                   activePreviewState === "tampered409"
                     ? "bg-rose-950/80 border-rose-500 text-rose-200"
                     : "bg-[#0B1120] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
@@ -296,7 +305,7 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
                 onClick={() =>
                   setActivePreviewState((prev) => (prev === "expired410" ? null : "expired410"))
                 }
-                className={`flex-1 min-w-[92px] px-2 py-1.5 rounded-md text-[10px] font-mono border cursor-pointer transition-all text-center ${
+                className={`flex-1 min-w-[92px] px-2 py-1.5 rounded-md text-[10px] font-mono border cursor-pointer transition-colors motion-reduce:transition-none text-center ${
                   activePreviewState === "expired410"
                     ? "bg-amber-950/80 border-amber-500 text-amber-200"
                     : "bg-[#0B1120] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
@@ -311,7 +320,7 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
                     prev === "precondition412" ? null : "precondition412"
                   )
                 }
-                className={`w-full px-2 py-1.5 rounded-md text-[10px] font-mono border cursor-pointer transition-all text-center ${
+                className={`w-full px-2 py-1.5 rounded-md text-[10px] font-mono border cursor-pointer transition-colors motion-reduce:transition-none text-center ${
                   activePreviewState === "precondition412"
                     ? "bg-purple-950/80 border-purple-500 text-purple-200"
                     : "bg-[#0B1120] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
@@ -322,7 +331,7 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
             </div>
 
             {activePreviewState && (
-              <div className="rounded-lg bg-[#0B1120] p-2.5 text-[11px] border border-slate-700/70 animate-fadeIn space-y-1">
+              <div className="rounded-lg bg-[#0B1120] p-2.5 text-[11px] border border-slate-700/70 animate-fadeIn motion-reduce:animate-none space-y-1">
                 <div className="flex items-center justify-between text-[10px]">
                   <span className="font-bold text-slate-200">
                     {FIXTURE_APPROVAL_STATES[activePreviewState].label}
@@ -340,8 +349,23 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
 
           {/* Action Error / Success Alert */}
           {actionError && (
-            <div className="rounded-lg bg-rose-950/40 border border-rose-900/50 p-2.5 text-xs text-rose-300 break-words">
-              {actionError}
+            <div
+              role="alert"
+              className="rounded-lg bg-rose-950/40 border border-rose-900/50 p-2.5 text-xs text-rose-300 space-y-2 break-words"
+            >
+              <div>{actionError}</div>
+              {canRetry && isPending && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRetry}
+                  disabled={isSubmitting}
+                  className="h-7 px-2.5 text-[11px] border-rose-700/60 text-rose-200 hover:bg-rose-900/40"
+                >
+                  Retry
+                </Button>
+              )}
             </div>
           )}
           {actionSuccess && (
@@ -384,7 +408,7 @@ export function ApprovalConsole({ approvalState }: ApprovalConsoleProps) {
 
               {/* Rejection input toggle */}
               {showRejectInput && (
-                <div className="rounded-lg bg-[#050814] p-2.5 border border-slate-800 space-y-2 animate-fadeIn">
+                <div className="rounded-lg bg-[#050814] p-2.5 border border-slate-800 space-y-2 animate-fadeIn motion-reduce:animate-none">
                   <input
                     type="text"
                     placeholder="Rejection reason (e.g. Budget constraint)..."
