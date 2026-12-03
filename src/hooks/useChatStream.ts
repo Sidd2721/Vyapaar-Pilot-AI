@@ -9,6 +9,13 @@ import {
   FIXTURE_FINAL_REPORT
 } from "@/fixtures/contractFixtures";
 
+export interface ToolCallItem {
+  id: string;
+  name: string;
+  summary: string;
+  status: "running" | "completed";
+}
+
 export interface ChatMessageItem {
   id: string;
   sender: "user" | "vanik";
@@ -19,13 +26,9 @@ export interface ChatMessageItem {
   citationCompleteness?: number;
   source?: "live" | "replay";
   isReplay?: boolean;
-}
-
-export interface ToolCallItem {
-  id: string;
-  name: string;
-  summary: string;
-  status: "running" | "completed";
+  sessionId?: string | null;
+  toolCalls?: ToolCallItem[];
+  nodes?: EvidenceNode[];
 }
 
 type SseFinalWithSource = SseEvent & {
@@ -51,6 +54,21 @@ function isExplicitReplayQuery(messageText: string): boolean {
   return false;
 }
 
+function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve(true);
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export function useChatStream(initialSessionId: string | null = null) {
   const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
   const [messages, setMessages] = useState<ChatMessageItem[]>([
@@ -70,88 +88,123 @@ export function useChatStream(initialSessionId: string | null = null) {
   const [source, setSource] = useState<"live" | "replay" | null>(null);
   const [isReplay, setIsReplay] = useState(false);
   const [replayNotice, setReplayNotice] = useState<string | null>(null);
+  const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
 
   // Fallback demo simulation for offline/resilience shield (always badged REPLAY)
-  const runFallbackSimulation = useCallback(async (reason?: string) => {
-    setIsStreaming(true);
-    setSessionId(null);
-    setStreamedNodes([]);
-    setFinalReport(null);
-    setStreamError(null);
-    setSource("replay");
-    setIsReplay(true);
-    setReplayNotice(reason ?? "Serving cached REPLAY transcript via vanik-brain replay shield.");
-    setCurrentStep("Analyzing query intent and context (REPLAY)...");
+  const runFallbackSimulation = useCallback(
+    async (reason?: string, existingSignal?: AbortSignal) => {
+      let signal = existingSignal;
+      if (!signal) {
+        abortControllerRef.current?.abort();
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+        signal = controller.signal;
+      }
 
-    await new Promise((r) => setTimeout(r, 400));
-    setToolCalls([
-      {
+      if (signal.aborted) return;
+
+      const turnTools: ToolCallItem[] = [];
+      const turnNodes: EvidenceNode[] = [];
+
+      setIsStreaming(true);
+      setSessionId(null);
+      setStreamedNodes([]);
+      setFinalReport(null);
+      setStreamError(null);
+      setSource("replay");
+      setIsReplay(true);
+      setReplayNotice(reason ?? "Serving cached REPLAY transcript via vanik-brain replay shield.");
+      setCurrentStep("Analyzing query intent and context (REPLAY)...");
+
+      if (!(await sleepWithAbort(400, signal))) return;
+      const tool1: ToolCallItem = {
         id: "tool-1",
         name: "compareSalesPeriods",
-        summary: "Weekly revenue ₹3,12,000 vs ₹3,97,000 (-21.4% WoW). Log-share: Orders 82.5%, AOV 17.5%",
+        summary: "Weekly revenue ₹40,000 vs ₹50,000 (-20.0% WoW). Orders down 10.0%, AOV down 11.1%",
         status: "completed"
+      };
+      turnTools.push(tool1);
+      setToolCalls([...turnTools]);
+      if (FIXTURE_NODES[0]) {
+        turnNodes.push(FIXTURE_NODES[0]);
+        setStreamedNodes([...turnNodes]);
       }
-    ]);
-    setStreamedNodes([FIXTURE_NODES[0]]);
 
-    await new Promise((r) => setTimeout(r, 450));
-    setCurrentStep("Checking hourly distribution & peak trade hours...");
-    setToolCalls((prev) => [
-      ...prev,
-      {
+      if (!(await sleepWithAbort(450, signal))) return;
+      setCurrentStep("Checking hourly distribution & peak trade hours...");
+      const tool2: ToolCallItem = {
         id: "tool-2",
         name: "analyzeHourlySales",
-        summary: "18:00 - 22:00 evening window down -38.4% vs 4w weekday baseline",
+        summary: "18:00 - 21:00 evening window down -23.5% vs 4w weekday baseline",
         status: "completed"
-      }
-    ]);
+      };
+      turnTools.push(tool2);
+      setToolCalls([...turnTools]);
 
-    await new Promise((r) => setTimeout(r, 450));
-    setCurrentStep("Investigating inventory anomalies for top SKUs...");
-    setToolCalls((prev) => [
-      ...prev,
-      {
+      if (!(await sleepWithAbort(450, signal))) return;
+      setCurrentStep("Investigating inventory anomalies for top SKUs...");
+      const tool3: ToolCallItem = {
         id: "tool-3",
         name: "checkInventoryEvents",
-        summary: "Stockout detected: Masala Chai Premix 1kg (0 units for 5 consecutive shifts)",
+        summary: "Stockout detected: Tata Tea Gold 500g (0 units for 4 consecutive days)",
         status: "completed"
-      }
-    ]);
-    setStreamedNodes(FIXTURE_NODES);
+      };
+      turnTools.push(tool3);
+      setToolCalls([...turnTools]);
+      turnNodes.splice(0, turnNodes.length, ...FIXTURE_NODES);
+      setStreamedNodes([...turnNodes]);
 
-    await new Promise((r) => setTimeout(r, 450));
-    setCurrentStep("Running offer economics & draft campaign evaluation...");
-    setToolCalls((prev) => [
-      ...prev,
-      {
+      if (!(await sleepWithAbort(450, signal))) return;
+      setCurrentStep("Running offer economics & draft campaign evaluation...");
+      const tool4: ToolCallItem = {
         id: "tool-4",
         name: "draftCampaign",
-        summary: "Weekend recovery bundle draft created (breakeven uplift +14.3% <= cap 30%)",
+        summary: "Restorative offer draft created for Tata Tea Gold 500g (breakeven uplift +14.3% <= cap 30%)",
         status: "completed"
-      }
-    ]);
+      };
+      turnTools.push(tool4);
+      setToolCalls([...turnTools]);
 
-    await new Promise((r) => setTimeout(r, 350));
-    setCurrentStep("Validating claims via citationGate (100% cited)...");
+      if (!(await sleepWithAbort(350, signal))) return;
+      setCurrentStep("Validating claims via citationGate (100% cited)...");
 
-    await new Promise((r) => setTimeout(r, 300));
-    setFinalReport(FIXTURE_FINAL_REPORT);
-    setSessionId(FIXTURE_FINAL_REPORT.sessionId);
+      if (!(await sleepWithAbort(300, signal))) return;
+      setFinalReport(FIXTURE_FINAL_REPORT);
+      setSessionId(FIXTURE_FINAL_REPORT.sessionId);
 
-    const vanikMessage: ChatMessageItem = {
-      id: `vanik-${Date.now()}`,
-      sender: "vanik",
-      text: FIXTURE_FINAL_REPORT.summary,
-      timestamp: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-      claims: FIXTURE_FINAL_REPORT.claims,
-      citationCompleteness: FIXTURE_FINAL_REPORT.citationCompleteness,
-      source: "replay",
-      isReplay: true
-    };
+      const messageId = `vanik-${Date.now()}`;
+      const vanikMessage: ChatMessageItem = {
+        id: messageId,
+        sender: "vanik",
+        text: FIXTURE_FINAL_REPORT.summary,
+        timestamp: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+        claims: FIXTURE_FINAL_REPORT.claims,
+        citationCompleteness: FIXTURE_FINAL_REPORT.citationCompleteness,
+        source: "replay",
+        isReplay: true,
+        sessionId: FIXTURE_FINAL_REPORT.sessionId,
+        toolCalls: [...turnTools],
+        nodes: [...turnNodes]
+      };
 
-    setMessages((prev) => [...prev, vanikMessage]);
+      setMessages((prev) => [...prev, vanikMessage]);
+      setActiveTurnId(messageId);
+      setIsStreaming(false);
+      setCurrentStep(null);
+    },
+    []
+  );
+
+  const stopStreaming = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    if (readerRef.current) {
+      readerRef.current.cancel().catch(() => {});
+      readerRef.current = null;
+    }
     setIsStreaming(false);
     setCurrentStep(null);
   }, []);
@@ -185,6 +238,9 @@ export function useChatStream(initialSessionId: string | null = null) {
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
 
+      const turnTools: ToolCallItem[] = [];
+      const turnNodes: EvidenceNode[] = [];
+
       try {
         const response = await fetch("/api/chat", {
           method: "POST",
@@ -195,6 +251,8 @@ export function useChatStream(initialSessionId: string | null = null) {
           }),
           signal: abortController.signal
         });
+
+        if (abortController.signal.aborted) return;
 
         const headerSource =
           response.headers.get("x-vanik-source") ||
@@ -219,7 +277,8 @@ export function useChatStream(initialSessionId: string | null = null) {
             `[useChatStream] /api/chat returned status ${response.status}. Activating badged replay fallback.`
           );
           await runFallbackSimulation(
-            `Live stream unavailable (HTTP ${response.status}: ${detailMsg}) — showing badged REPLAY.`
+            `Live stream unavailable (HTTP ${response.status}: ${detailMsg}) — showing badged REPLAY.`,
+            abortController.signal
           );
           return;
         }
@@ -228,11 +287,13 @@ export function useChatStream(initialSessionId: string | null = null) {
         if (!reader) {
           throw new Error("No response body stream");
         }
+        readerRef.current = reader;
 
         const decoder = new TextDecoder();
         let buffer = "";
 
         while (true) {
+          if (abortController.signal.aborted) break;
           const { done, value } = await reader.read();
           if (done) break;
 
@@ -253,21 +314,20 @@ export function useChatStream(initialSessionId: string | null = null) {
               if (event.type === "status") {
                 setCurrentStep(event.step);
               } else if (event.type === "tool") {
-                setToolCalls((prev) => [
-                  ...prev,
-                  {
-                    id: `tool-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-                    name: event.name,
-                    summary: event.summary,
-                    status: "completed"
-                  }
-                ]);
+                const toolItem: ToolCallItem = {
+                  id: `tool-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+                  name: event.name,
+                  summary: event.summary,
+                  status: "completed"
+                };
+                turnTools.push(toolItem);
+                setToolCalls([...turnTools]);
               } else if (event.type === "evidence") {
-                setStreamedNodes((prev) => {
-                  const exists = prev.some((n) => n.id === event.node.id);
-                  if (exists) return prev;
-                  return [...prev, event.node];
-                });
+                const exists = turnNodes.some((n) => n.id === event.node.id);
+                if (!exists) {
+                  turnNodes.push(event.node);
+                  setStreamedNodes([...turnNodes]);
+                }
               } else if (event.type === "final") {
                 const finalEvt = event as SseFinalWithSource;
                 const eventReplay =
@@ -285,17 +345,22 @@ export function useChatStream(initialSessionId: string | null = null) {
                 setFinalReport(event.report);
                 setSessionId(event.report.sessionId);
 
+                const messageId = `vanik-${Date.now()}`;
                 const botMsg: ChatMessageItem = {
-                  id: `vanik-${Date.now()}`,
+                  id: messageId,
                   sender: "vanik",
                   text: event.report.summary,
                   timestamp: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
                   claims: event.report.claims,
                   citationCompleteness: event.report.citationCompleteness,
                   source: resolvedSource,
-                  isReplay: eventReplay
+                  isReplay: eventReplay,
+                  sessionId: event.report.sessionId,
+                  toolCalls: [...turnTools],
+                  nodes: [...turnNodes]
                 };
                 setMessages((prev) => [...prev, botMsg]);
+                setActiveTurnId(messageId);
               } else if (event.type === "error") {
                 setStreamError(event.code + (event.detail ? `: ${event.detail}` : ""));
               }
@@ -305,21 +370,58 @@ export function useChatStream(initialSessionId: string | null = null) {
           }
         }
       } catch (err: unknown) {
-        if (err instanceof Error && err.name === "AbortError") {
+        if ((err instanceof Error && err.name === "AbortError") || abortController.signal.aborted) {
           return;
         }
         console.warn("[useChatStream] Stream fetch error, engaging badged replay shield:", err);
-        await runFallbackSimulation("Live stream unreachable — showing badged REPLAY.");
+        await runFallbackSimulation(
+          "Live stream unreachable — showing badged REPLAY.",
+          abortController.signal
+        );
       } finally {
-        setIsStreaming(false);
-        setCurrentStep(null);
+        if (readerRef.current) {
+          readerRef.current = null;
+        }
+        if (abortControllerRef.current === abortController || abortControllerRef.current === null) {
+          setIsStreaming(false);
+          setCurrentStep(null);
+        }
       }
     },
     [isStreaming, runFallbackSimulation]
   );
 
+  const selectTurn = useCallback(
+    (turnId: string) => {
+      if (isStreaming) return;
+      const target = messages.find((m) => m.id === turnId);
+      if (!target || target.sender !== "vanik") return;
+      const hasSnapshot =
+        Boolean(target.nodes && target.nodes.length > 0) ||
+        Boolean(target.toolCalls && target.toolCalls.length > 0) ||
+        Boolean(target.sessionId);
+      if (!hasSnapshot) return;
+
+      const resolvedReplay = Boolean(target.isReplay || target.source === "replay");
+      setActiveTurnId(target.id);
+      setSessionId(target.sessionId ?? null);
+      setStreamedNodes(target.nodes ? [...target.nodes] : []);
+      setToolCalls(target.toolCalls ? [...target.toolCalls] : []);
+      setIsReplay(resolvedReplay);
+      setSource(target.source ?? (resolvedReplay ? "replay" : "live"));
+      setStreamError(null);
+      setReplayNotice(resolvedReplay ? "Viewing historical turn snapshot (REPLAY)." : null);
+    },
+    [isStreaming, messages]
+  );
+
   const resetChat = useCallback(() => {
     abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    if (readerRef.current) {
+      readerRef.current.cancel().catch(() => {});
+      readerRef.current = null;
+    }
     setSessionId(null);
     setMessages([
       {
@@ -329,6 +431,7 @@ export function useChatStream(initialSessionId: string | null = null) {
         timestamp: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
       }
     ]);
+    setActiveTurnId(null);
     setIsStreaming(false);
     setCurrentStep(null);
     setToolCalls([]);
@@ -352,7 +455,10 @@ export function useChatStream(initialSessionId: string | null = null) {
     source,
     isReplay,
     replayNotice,
+    activeTurnId,
     sendMessage,
+    stopStreaming,
+    selectTurn,
     triggerReplayFallback: () => runFallbackSimulation("Manual REPLAY demo transcript triggered."),
     resetChat
   };

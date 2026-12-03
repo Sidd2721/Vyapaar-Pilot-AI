@@ -1,6 +1,8 @@
+import React, { Suspense } from "react";
 import DashboardLayout from "../(dashboard)/layout";
 import DashboardPage from "../(dashboard)/page";
 import { DemoSessionBootstrap } from "@/components/layout/DemoSessionBootstrap";
+import { CockpitPaneSkeletons } from "@/components/layout/CockpitSkeletons";
 
 export const metadata = {
   title: "VyaparPilot AI - Interactive Demo Console",
@@ -12,7 +14,9 @@ export default function DemoPage() {
   return (
     <DashboardLayout>
       <DemoSessionBootstrap />
-      <DashboardPage />
+      <Suspense fallback={<CockpitPaneSkeletons />}>
+        <DashboardPage />
+      </Suspense>
     </DashboardLayout>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { RotateCcw, Send, Sparkles } from "lucide-react";
+import { RotateCcw, Send, Sparkles, Square } from "lucide-react";
 import { useChatStream, ToolCallItem } from "@/hooks/useChatStream";
 import { ChatMessage } from "@/components/chat/ChatMessage";
 import { InvestigationSteps } from "@/components/chat/InvestigationSteps";
@@ -15,6 +15,7 @@ interface ChatContainerProps {
   onNodesChange?: (nodes: EvidenceNode[]) => void;
   onToolCallsChange?: (toolCalls: ToolCallItem[]) => void;
   onReplayChange?: (isReplay: boolean) => void;
+  onStreamErrorChange?: (error: string | null) => void;
   externalPrompt?: { id: number; text: string } | null;
 }
 
@@ -24,6 +25,7 @@ export function ChatContainer({
   onNodesChange,
   onToolCallsChange,
   onReplayChange,
+  onStreamErrorChange,
   externalPrompt
 }: ChatContainerProps) {
   const {
@@ -36,7 +38,10 @@ export function ChatContainer({
     sessionId,
     isReplay,
     replayNotice,
+    activeTurnId,
     sendMessage,
+    stopStreaming,
+    selectTurn,
     triggerReplayFallback,
     resetChat
   } = useChatStream();
@@ -60,6 +65,10 @@ export function ChatContainer({
     onReplayChange?.(isReplay);
   }, [isReplay, onReplayChange]);
 
+  useEffect(() => {
+    onStreamErrorChange?.(streamError);
+  }, [streamError, onStreamErrorChange]);
+
   const lastTriggeredPromptIdRef = useRef<number | null>(null);
   useEffect(() => {
     if (externalPrompt && externalPrompt.id !== lastTriggeredPromptIdRef.current) {
@@ -80,10 +89,15 @@ export function ChatContainer({
     sendMessage(msg);
   };
 
+  const handleSelectTurn = (turnId: string) => {
+    selectTurn(turnId);
+    onSelectNode?.("");
+  };
+
   const samplePrompts = [
     "Meri sales kam kyu ho rahi hai?",
     "Why did sales dip in the evening?",
-    "Masala Chai stockout ka kya impact hua?"
+    "Tata Tea Gold stockout ka kya impact hua?"
   ];
 
   return (
@@ -111,7 +125,7 @@ export function ChatContainer({
             variant="ghost"
             size="sm"
             onClick={resetChat}
-            className="text-slate-400 hover:text-slate-100 h-7 px-2"
+            className="text-slate-400 hover:text-slate-100 h-7 px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
             title="Reset conversation"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -128,43 +142,51 @@ export function ChatContainer({
           </div>
         ) : (
           messages.map((msg) => (
-            <ChatMessage key={msg.id} message={msg} onSelectNode={onSelectNode} />
+            <ChatMessage
+              key={msg.id}
+              message={msg}
+              isActiveTurn={msg.id === activeTurnId}
+              onSelectNode={onSelectNode}
+              onSelectTurn={handleSelectTurn}
+            />
           ))
         )}
 
-        {/* Live ReAct Steps Indicator */}
-        <InvestigationSteps
-          currentStep={currentStep}
-          toolCalls={toolCalls}
-          streamError={streamError}
-          isReplay={isReplay}
-          replayNotice={replayNotice}
-          onTriggerReplay={triggerReplayFallback}
-        />
+        {/* Accessible Stream Status Region */}
+        <div role="status" aria-live="polite" aria-atomic="false" className="space-y-2">
+          <InvestigationSteps
+            currentStep={currentStep}
+            toolCalls={toolCalls}
+            streamError={streamError}
+            isReplay={isReplay}
+            replayNotice={replayNotice}
+            onTriggerReplay={triggerReplayFallback}
+          />
 
-        {/* Streaming Shimmer Skeleton & Pulsing Cursor */}
-        {isStreaming && (
-          <div className="flex w-full justify-start mb-3">
-            <div className="max-w-[85%] rounded-2xl rounded-bl-xs px-4 py-3 bg-[#0B1120] border border-slate-800 shadow-sm space-y-2">
-              <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                <span className="h-2 w-2 rounded-full bg-[#00BAF2] animate-pulse" />
-                <span className="font-semibold text-slate-200">VyaparPilot AI</span>
-                <span className="text-[10px] text-slate-500 font-mono">streaming analysis...</span>
-              </div>
-              <div className="space-y-1.5 pt-1">
-                <div className="h-2.5 w-48 bg-slate-800/80 rounded animate-pulse" />
-                <div className="h-2.5 w-64 bg-slate-800/60 rounded animate-pulse" />
-                <div className="h-2.5 w-36 bg-slate-800/40 rounded animate-pulse" />
-              </div>
-              <div className="flex items-center gap-1.5 pt-0.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#00BAF2] animate-bounce [animation-delay:-0.3s]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#00BAF2] animate-bounce [animation-delay:-0.15s]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#00BAF2] animate-bounce" />
-                <span className="inline-block w-1.5 h-3.5 bg-[#CCFF00] animate-pulse ml-1" />
+          {/* Streaming Shimmer Skeleton & Pulsing Cursor */}
+          {isStreaming && (
+            <div className="flex w-full justify-start mb-3">
+              <div className="max-w-[85%] rounded-2xl rounded-bl-xs px-4 py-3 bg-[#0B1120] border border-slate-800 shadow-sm space-y-2">
+                <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                  <span className="h-2 w-2 rounded-full bg-[#00BAF2] animate-pulse motion-reduce:animate-none" />
+                  <span className="font-semibold text-slate-200">VyaparPilot AI</span>
+                  <span className="text-[10px] text-slate-500 font-mono">streaming analysis...</span>
+                </div>
+                <div className="space-y-1.5 pt-1">
+                  <div className="h-2.5 w-48 bg-slate-800/80 rounded animate-pulse motion-reduce:animate-none" />
+                  <div className="h-2.5 w-64 bg-slate-800/60 rounded animate-pulse motion-reduce:animate-none" />
+                  <div className="h-2.5 w-36 bg-slate-800/40 rounded animate-pulse motion-reduce:animate-none" />
+                </div>
+                <div className="flex items-center gap-1.5 pt-0.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#00BAF2] animate-bounce motion-reduce:animate-none [animation-delay:-0.3s]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#00BAF2] animate-bounce motion-reduce:animate-none [animation-delay:-0.15s]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#00BAF2] animate-bounce motion-reduce:animate-none" />
+                  <span className="inline-block w-1.5 h-3.5 bg-[#CCFF00] animate-pulse motion-reduce:animate-none ml-1" />
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         <div ref={messagesEndRef} />
       </div>
@@ -177,7 +199,7 @@ export function ChatContainer({
             type="button"
             disabled={isStreaming}
             onClick={() => sendMessage(prompt)}
-            className="shrink-0 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 hover:border-[#00BAF2]/40 transition-colors cursor-pointer disabled:opacity-50"
+            className="shrink-0 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 hover:border-[#00BAF2]/40 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
           >
             <Sparkles className="w-3 h-3 text-[#CCFF00] shrink-0" />
             <span>{prompt}</span>
@@ -193,21 +215,32 @@ export function ChatContainer({
           onChange={(e) => setInput(e.target.value)}
           placeholder="Apna sawaal poochiye (e.g. Sales kyu gir gayi?)..."
           disabled={isStreaming}
-          className="flex-1 min-w-0 rounded-lg bg-[#050814]/90 border border-slate-700/80 px-3 sm:px-3.5 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#00BAF2] focus:ring-1 focus:ring-[#00BAF2]/40 disabled:opacity-50 transition-colors"
+          className="flex-1 min-w-0 rounded-lg bg-[#050814]/90 border border-slate-700/80 px-3 sm:px-3.5 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#00BAF2] focus-visible:ring-2 focus-visible:ring-[#00BAF2]/60 disabled:opacity-50 transition-colors"
         />
-        <Button type="submit" disabled={!input.trim() || isStreaming} size="md" className="shrink-0">
-          {isStreaming ? (
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-slate-950 animate-pulse" />
-              Soch raha hai...
-            </span>
-          ) : (
-            <>
-              <Send className="w-3.5 h-3.5" />
-              <span>Bhejo</span>
-            </>
-          )}
-        </Button>
+        {isStreaming ? (
+          <Button
+            type="button"
+            variant="destructive"
+            size="md"
+            onClick={stopStreaming}
+            data-testid="chat-stop-button"
+            aria-label="Stop streaming response"
+            className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
+          >
+            <Square className="w-3.5 h-3.5 fill-current" />
+            <span>Stop</span>
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            disabled={!input.trim()}
+            size="md"
+            className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2]"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Bhejo</span>
+          </Button>
+        )}
       </form>
     </div>
   );

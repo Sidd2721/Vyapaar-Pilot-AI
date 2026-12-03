@@ -91,6 +91,8 @@ export interface RadarItem {
   window: string;
   nodeId: string;
   note: string;
+  badge?: string;
+  source?: string;
 }
 
 export interface EvidenceEdge {
@@ -170,29 +172,29 @@ export const FIXTURE_RADAR_ITEMS: RadarItem[] = [
   {
     id: "rad-001",
     kind: "anomaly",
-    metric: "Revenue (18:00 - 22:00)",
-    gapPct: -38.4,
+    metric: "Evening Revenue (18:00 - 21:59)",
+    gapPct: -23.5,
     window: "Last 7 Days vs 4w Baseline",
     nodeId: "node-evening-drop",
-    note: "Evening order volume collapsed by 41% across top quick-bites SKUs."
+    note: "Evening revenue dropped from ₹5,200/day baseline to ₹3,978/day (-23.5%) at Sharma Kirana Store, Jaipur."
   },
   {
     id: "rad-002",
     kind: "stockout",
-    metric: "Masala Chai Premix 1kg",
+    metric: "Tata Tea Gold 500g",
     gapPct: -100.0,
-    window: "Past 48 Hours",
+    window: "2026-11-18 - 2026-11-22 (4 Days)",
     nodeId: "node-sku-stockout",
-    note: "Inventory reached zero on Friday 14:30; estimated lost sales ₹18,400."
+    note: "Tata Tea Gold 500g (₹240/₹180) reached 0 units on 2026-11-18; reorder point (ROP 33) triggered."
   },
   {
     id: "rad-003",
     kind: "gap",
-    metric: "Sunday Lunch AOV",
-    gapPct: -18.2,
-    window: "Past 2 Sundays",
+    metric: "Weekly Revenue & AOV",
+    gapPct: -11.1,
+    window: "Last 7d vs Prior 7d",
     nodeId: "node-aov-gap",
-    note: "High footfall but ticket size fell from ₹340 to ₹278."
+    note: "AOV slipped from ₹50.00 to ₹44.44 (-11.1%) while orders fell from 1,000 to 900 (-10.0%)."
   }
 ];
 
@@ -200,16 +202,16 @@ export const FIXTURE_NODES: EvidenceNode[] = [
   {
     id: "node-rev-drop",
     kind: "metric",
-    title: "Weekly Revenue: ₹3,12,000 (Down -21.4% WoW)",
+    title: "Weekly Revenue: ₹40,000 vs ₹50,000 (-20.0% WoW)",
     confidence: 0.98,
     payload: {
-      currentRevenue: 312000,
-      previousRevenue: 397000,
-      deltaPct: -21.4,
-      ordersDeltaPct: -18.2,
-      aovDeltaPct: -3.9,
-      logShareOrdersPct: 82.5,
-      logShareAovPct: 17.5
+      currentRevenue: 40000,
+      previousRevenue: 50000,
+      deltaPct: -20.0,
+      ordersDeltaPct: -10.0,
+      aovDeltaPct: -11.1,
+      logShareOrdersPct: 47.2,
+      logShareAovPct: 52.8
     },
     provenance: {
       source: "transactions",
@@ -223,18 +225,22 @@ export const FIXTURE_NODES: EvidenceNode[] = [
   {
     id: "node-hyp-stockout",
     kind: "hypothesis",
-    title: "Hypothesis: Top SKU stockout caused weekday evening drop",
+    title: "Hypothesis: Tata Tea Gold 500g stockout caused evening revenue drop (-23.5%)",
     confidence: 0.85,
     payload: {
-      sku: "Masala Chai Premix 1kg",
-      stockoutDate: "2026-11-20T14:30:00Z",
-      impactEstimate: "₹24,500"
+      sku: "Tata Tea Gold 500g",
+      sellPrice: 240,
+      unitCost: 180,
+      stockoutDate: "2026-11-18T10:00:00Z",
+      eveningBaseline: 5200,
+      eveningObserved: 3978,
+      impactEstimate: "₹10,000"
     },
     provenance: {
       source: "reasoning",
       table: "hypothesis_engine",
       query: "correlateStockoutToDrop",
-      window: "2026-11-20 to 2026-11-24",
+      window: "2026-11-18 to 2026-11-22",
       sqlSha256: "7c1d3e5f8a9b0c2d4e6f8a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d",
       timestamp: "2026-11-24T00:00:00Z"
     }
@@ -242,18 +248,19 @@ export const FIXTURE_NODES: EvidenceNode[] = [
   {
     id: "node-evid-inventory",
     kind: "evidence",
-    title: "Inventory Log: 0 units recorded for 5 consecutive shifts",
+    title: "Inventory Log: Tata Tea Gold 500g at 0 units for 4 days (ROP 33)",
     confidence: 0.99,
     payload: {
-      skuId: "sku-chai-01",
-      restockExpected: "2026-11-25",
-      missedOrders: 142
+      skuId: "10000000-0000-0000-0000-000000000001",
+      restockExpected: "2026-11-22",
+      reorderPoint: 33,
+      stockoutDays: 4
     },
     provenance: {
       source: "inventory_events",
       table: "inventory_events",
       query: "checkInventoryEvents",
-      window: "2026-11-20 to 2026-11-24 (5 shifts)",
+      window: "2026-11-18 to 2026-11-22 (4 days)",
       sqlSha256: "4b8e1f0c2a3d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f",
       timestamp: "2026-11-24T00:00:00Z"
     }
@@ -261,13 +268,16 @@ export const FIXTURE_NODES: EvidenceNode[] = [
   {
     id: "node-rec-campaign",
     kind: "recommendation",
-    title: "Launch Targeted Weekend Flash Bundle: 12% off snacks combo",
+    title: "Launch Tata Tea Gold 500g Recovery Campaign & Enforce ROP 33",
     confidence: 0.91,
     payload: {
-      discountPct: 12,
+      discountPct: 5,
+      sellPrice: 240,
+      unitCost: 180,
       projectedLift: 18.5,
       breakevenUplift: 14.3,
-      unitContribution: 42
+      unitContribution: 48,
+      reorderPoint: 33
     }
   }
 ];
@@ -279,7 +289,7 @@ export const FIXTURE_EDGES: EvidenceEdge[] = [
     dst: "node-hyp-stockout",
     relation: "DECOMPOSES",
     strength: 0.88,
-    note: "Revenue loss is predominantly order-volume driven (-18.2% orders vs -3.9% AOV)."
+    note: "Revenue drop -20.0% (₹50,000 → ₹40,000): 47.2% orders (1,000 → 900) and 52.8% AOV (₹50.00 → ₹44.44)."
   },
   {
     id: "edge-002",
@@ -287,7 +297,7 @@ export const FIXTURE_EDGES: EvidenceEdge[] = [
     dst: "node-hyp-stockout",
     relation: "SUPPORTS",
     strength: 0.95,
-    note: "Confirmed zero inventory during peak 17:00-21:00 tea service."
+    note: "Confirmed 0 units of Tata Tea Gold 500g (₹240/₹180) during 18:00-21:59 evening peak (₹5,200 → ₹3,978, -23.5%)."
   },
   {
     id: "edge-003",
@@ -295,26 +305,26 @@ export const FIXTURE_EDGES: EvidenceEdge[] = [
     dst: "node-rec-campaign",
     relation: "LEADS_TO",
     strength: 0.82,
-    note: "Drive bundle recovery for restocked items starting Saturday."
+    note: "Recover evening footfall at Sharma Kirana Store, Jaipur and enforce ROP 33 restock guard."
   }
 ];
 
 export const FIXTURE_FINAL_REPORT: FinalReport = {
   sessionId: "sess-demo-001",
-  summary: "Aapki sales pichle hafte 21.4% kam hui hai (₹3.12 Lakh vs ₹3.97 Lakh). Iska 82.5% asar order volume girne se hua hai, na ki ticket size se. Primary cause top SKU 'Masala Chai Premix 1kg' ka stockout hai jo 2 din tak chala. Hamne ek targeted recovery bundle draft kiya hai.",
+  summary: "Sharma Kirana Store, Jaipur (Ramesh Sharma): Pichle 7 din mein sales 20.0% kam hui (₹40,000 vs ₹50,000; orders 900 vs 1,000, AOV ₹44.44 vs ₹50.00). Log-share split 47.2% orders / 52.8% AOV hai. Evening peak revenue ₹5,200 se ₹3,978 (-23.5%) gira kyunki top SKU 'Tata Tea Gold 500g' (₹240/₹180) 4 din stockout raha. Recovery draft aur ROP 33 alert ready hai.",
   claims: [
     {
-      text: "Total weekly revenue ₹3,12,000, down -21.4% WoW (Log-share: Orders 82.5%, AOV 17.5%).",
+      text: "Total weekly revenue fell -20.0% WoW from ₹50,000 (1,000 orders, ₹50.00 AOV) to ₹40,000 (900 orders, ₹44.44 AOV); log-share: Orders 47.2%, AOV 52.8%.",
       kind: "metric",
       nodeRefs: ["node-rev-drop"]
     },
     {
-      text: "Order collapse coincided with stockout of Masala Chai Premix during peak evening hours (17:00-21:00).",
+      text: "Evening peak revenue dropped -23.5% (₹5,200 → ₹3,978/day) during the 4-day stockout of Tata Tea Gold 500g (₹240/₹180).",
       kind: "causal",
       nodeRefs: ["node-hyp-stockout", "node-evid-inventory"]
     },
     {
-      text: "Launch 12% discount weekend bundle on restocked SKUs to recapture lost footfall (breakeven uplift 14.3% <= cap 30%).",
+      text: "Launch recovery campaign on restocked Tata Tea Gold 500g and enforce ROP 33 replenishment guard for Sharma Kirana Store, Jaipur.",
       kind: "recommendation",
       nodeRefs: ["node-rec-campaign"]
     }
@@ -326,9 +336,9 @@ export const FIXTURE_APPROVAL: ApprovalRecord = {
   id: "appr-demo-777",
   mission_action_id: "act-demo-101",
   payload: {
-    objective: "Recapture weekend footfall after Masala Chai Premix restock",
+    objective: "Recapture evening footfall at Sharma Kirana Store after Tata Tea Gold 500g restock (ROP 33)",
     discountPct: 12,
-    productIds: ["sku-chai-01", "sku-samosa-02"],
+    productIds: ["10000000-0000-0000-0000-000000000001"],
     horizonDays: 7,
     scheduledStart: "2026-11-25T00:00:00+05:30",
     targetUpliftPct: 18.5,
@@ -339,7 +349,7 @@ export const FIXTURE_APPROVAL: ApprovalRecord = {
       reasons: ["Breakeven uplift +14.3% is well within 30% safety cap", "Unit contribution remains positive at ₹42"]
     }
   },
-  payload_hash: "a95817693e055022c8648c191d6cb2fa03c0ded0fe4c86fd4d5fbdc8fb1a323b",
+  payload_hash: "8fa2aa0dc0b3f6dbcb57bf412b6e70412f38434b874719fe469c5ea6a422f6c0",
   status: "PENDING",
   created_at: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
   expires_at: new Date(Date.now() + 13 * 60 * 1000).toISOString()
@@ -368,33 +378,33 @@ export const FIXTURE_SIMULATE_7D: Simulate7dResult = {
 
 export const FIXTURE_SAMPLE_PROMPTS: string[] = [
   "Meri sales kam kyu ho rahi hai?",
-  "Evening sales drop ka root cause kya hai?",
-  "Masala Chai stockout ka kya impact hua?"
+  "Evening sales ₹5,200 se ₹3,978 kyu giri?",
+  "Tata Tea Gold 500g stockout ka kya impact hua?"
 ];
 
 export const FIXTURE_TOOL_CALLS = [
   {
     id: "tool-1",
     name: "compareSalesPeriods",
-    summary: "Weekly revenue ₹3,12,000 vs ₹3,97,000 (-21.4% WoW). Log-share: Orders 82.5%, AOV 17.5%",
+    summary: "Weekly revenue ₹40,000 vs ₹50,000 (-20.0% WoW); orders 900 vs 1,000, AOV ₹44.44 vs ₹50.00. Log-share: Orders 47.2%, AOV 52.8%",
     status: "completed" as const
   },
   {
     id: "tool-2",
     name: "analyzeHourlySales",
-    summary: "18:00 - 22:00 evening window down -38.4% vs 4w weekday baseline",
+    summary: "18:00 - 21:59 evening window down -23.5% (₹3,978/day vs ₹5,200/day 4w weekday baseline)",
     status: "completed" as const
   },
   {
     id: "tool-3",
     name: "checkInventoryEvents",
-    summary: "Stockout detected: Masala Chai Premix 1kg (0 units for 5 consecutive shifts)",
+    summary: "Stockout detected: Tata Tea Gold 500g ₹240/₹180 (0 units for 4 days; ROP 33 triggered)",
     status: "completed" as const
   },
   {
     id: "tool-4",
     name: "draftCampaign",
-    summary: "Weekend recovery bundle draft created (breakeven uplift +14.3% <= cap 30%)",
+    summary: "Recovery campaign draft created for Sharma Kirana Store (breakeven uplift +14.3% <= cap 30%)",
     status: "completed" as const
   }
 ];

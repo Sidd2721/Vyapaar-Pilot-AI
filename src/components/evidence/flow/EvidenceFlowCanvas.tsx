@@ -11,9 +11,12 @@ import {
   MarkerType,
   useReactFlow,
 } from "@xyflow/react";
+import { useReducedMotion } from "framer-motion";
 import "@xyflow/react/dist/style.css";
 import { EvidenceNode, EvidenceEdge } from "@/fixtures/contractFixtures";
 import { CustomEvidenceNode } from "./CustomEvidenceNode";
+import { CustomEvidenceEdge } from "./CustomEvidenceEdge";
+import { assignLevels } from "./dagLayout";
 
 interface EvidenceFlowCanvasProps {
   nodes: EvidenceNode[];
@@ -26,43 +29,24 @@ const nodeTypes = {
   custom: CustomEvidenceNode,
 };
 
-function assignLevels(nodes: EvidenceNode[], edges: EvidenceEdge[]): Map<string, number> {
-  const levels = new Map<string, number>();
+const edgeTypes = {
+  custom: CustomEvidenceEdge,
+};
 
-  nodes.forEach((n) => {
-    if (n.kind === "metric") {
-      levels.set(n.id, 0);
-    } else if (n.kind === "hypothesis") {
-      levels.set(n.id, 1);
-    } else if (n.kind === "observation" || n.kind === "evidence" || n.kind === "assumption") {
-      levels.set(n.id, 2);
-    } else if (n.kind === "recommendation") {
-      levels.set(n.id, 3);
-    } else {
-      levels.set(n.id, 1);
-    }
-  });
-
-  // Refine using edge directions if possible
-  edges.forEach((e) => {
-    const srcLevel = levels.get(e.src) ?? 0;
-    const dstLevel = levels.get(e.dst) ?? 1;
-    if (dstLevel <= srcLevel) {
-      levels.set(e.dst, srcLevel + 1);
-    }
-  });
-
-  return levels;
-}
-
-function FlowAutoFit({ nodeSignature }: { nodeSignature: string }) {
+function FlowAutoFit({
+  nodeSignature,
+  shouldReduceMotion,
+}: {
+  nodeSignature: string;
+  shouldReduceMotion: boolean;
+}) {
   const { fitView } = useReactFlow();
   useEffect(() => {
     const id = requestAnimationFrame(() => {
-      void fitView({ padding: 0.22, duration: 250 });
+      void fitView({ padding: 0.22, duration: shouldReduceMotion ? 0 : 240 });
     });
     return () => cancelAnimationFrame(id);
-  }, [nodeSignature, fitView]);
+  }, [nodeSignature, fitView, shouldReduceMotion]);
   return null;
 }
 
@@ -72,6 +56,7 @@ export default function EvidenceFlowCanvas({
   selectedNodeId,
   onSelectNode,
 }: EvidenceFlowCanvasProps) {
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const nodeSignature = useMemo(() => nodes.map((n) => n.id).join("|"), [nodes]);
 
   const { flowNodes, flowEdges } = useMemo(() => {
@@ -87,8 +72,12 @@ export default function EvidenceFlowCanvas({
       levelGroups.get(lvl)!.push(n);
     });
 
+    const sortedLevels = Array.from(levelGroups.keys()).sort((a, b) => a - b);
     const flowNodes: Node[] = [];
-    levelGroups.forEach((groupNodes, level) => {
+    let staggerIndex = 0;
+
+    sortedLevels.forEach((level) => {
+      const groupNodes = levelGroups.get(level) ?? [];
       const count = groupNodes.length;
       groupNodes.forEach((node, colIndex) => {
         const xOffset = (colIndex - (count - 1) / 2) * 290 + 280;
@@ -118,27 +107,33 @@ export default function EvidenceFlowCanvas({
             confidence: node.confidence,
             metricValue,
             isRootCause,
+            staggerIndex,
           },
         });
+        staggerIndex += 1;
       });
     });
 
-    const flowEdges: Edge[] = edges.map((e) => {
+    const flowEdges: Edge[] = edges.map((e, idx) => {
       let strokeColor = "#71717a";
       if (e.relation === "SUPPORTS") strokeColor = "#10b981";
       if (e.relation === "DECOMPOSES") strokeColor = "#00BAF2";
       if (e.relation === "LEADS_TO") strokeColor = "#CCFF00";
       if (e.relation === "REFUTES") strokeColor = "#f43f5e";
 
+      const isDashed = e.relation === "LEADS_TO" || e.relation === "DECOMPOSES";
+
       return {
         id: e.id || `${e.src}-${e.dst}`,
+        type: "custom",
         source: e.src,
         target: e.dst,
-        animated: e.relation === "LEADS_TO" || e.relation === "DECOMPOSES",
-        label: e.relation,
-        labelStyle: { fill: "#cbd5e1", fontSize: 10, fontFamily: "monospace" },
-        labelBgStyle: { fill: "#0B1120", fillOpacity: 0.92 },
-        style: { stroke: strokeColor, strokeWidth: 2 },
+        data: {
+          relation: e.relation,
+          strokeColor,
+          staggerDelay: Math.min(idx * 0.08, 0.32),
+          isDashed,
+        },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: strokeColor,
@@ -161,6 +156,7 @@ export default function EvidenceFlowCanvas({
           nodes={flowNodes}
           edges={flowEdges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           fitView
           fitViewOptions={{ padding: 0.22 }}
           minZoom={0.2}
@@ -168,7 +164,7 @@ export default function EvidenceFlowCanvas({
           onNodeClick={(_event, node) => onSelectNode?.(node.id)}
           proOptions={{ hideAttribution: true }}
         >
-          <FlowAutoFit nodeSignature={nodeSignature} />
+          <FlowAutoFit nodeSignature={nodeSignature} shouldReduceMotion={shouldReduceMotion} />
           <Background variant={BackgroundVariant.Dots} gap={18} size={1} color="#1e293b" />
           <Controls className="!bg-[#0B1120] !border-slate-800 !text-slate-300 [&>button]:!border-slate-800 [&>button]:!bg-[#0B1120] [&>button:hover]:!bg-slate-800" />
         </ReactFlow>

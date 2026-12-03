@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import path from "path";
 
 const ARTIFACT_SCREENSHOTS_DIR =
-  "C:/Users/avadu/.gemini/antigravity/brain/1534ac94-fe3b-42ad-a595-2acb0bc3d331/screenshots";
+  "C:/Users/avadu/.gemini/antigravity/brain/5e0896d1-b057-4932-be12-ae3eed5b705d/screenshots";
 
 test.describe("VANIK Walkthrough Proof Screenshots", () => {
   test.use({ viewport: { width: 1440, height: 900 } });

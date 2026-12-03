@@ -1,16 +1,19 @@
 "use client";
 
 import React from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { EvidenceNode } from "@/fixtures/contractFixtures";
 import { Badge } from "@/components/ui/badge";
 
 interface EvidenceNodeCardProps {
   node: EvidenceNode;
+  index?: number;
   isSelected?: boolean;
   onSelect?: (nodeId: string) => void;
 }
 
-export function EvidenceNodeCard({ node, isSelected, onSelect }: EvidenceNodeCardProps) {
+export function EvidenceNodeCard({ node, index = 0, isSelected, onSelect }: EvidenceNodeCardProps) {
+  const shouldReduceMotion = useReducedMotion();
   const isHypothesis = node.kind === "hypothesis" || node.kind === "assumption";
   const isFact = node.kind === "metric" || node.kind === "observation" || node.kind === "evidence";
   const isRecommendation = node.kind === "recommendation";
@@ -26,9 +29,22 @@ export function EvidenceNodeCard({ node, isSelected, onSelect }: EvidenceNodeCar
       : "Likely";
 
   return (
-    <div
+    <motion.button
+      type="button"
       onClick={() => onSelect?.(node.id)}
-      className={`group cursor-pointer rounded-xl border p-3 sm:p-4 transition-all ${
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={
+        shouldReduceMotion
+          ? { duration: 0 }
+          : {
+              type: "spring",
+              damping: 25,
+              stiffness: 200,
+              delay: Math.min(index * 0.04, 0.24),
+            }
+      }
+      className={`group w-full text-left cursor-pointer rounded-xl border p-3 sm:p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BAF2] ${
         isSelected
           ? "border-[#CCFF00] bg-[#0B1120] shadow-md shadow-[#CCFF00]/10 ring-1 ring-[#CCFF00]/50"
           : "border-slate-800/90 bg-[#0B1120]/80 hover:border-[#00BAF2]/50 hover:bg-[#0B1120]"
@@ -82,6 +98,6 @@ export function EvidenceNodeCard({ node, isSelected, onSelect }: EvidenceNodeCar
           </div>
         </div>
       )}
-    </div>
+    </motion.button>
   );
 }
