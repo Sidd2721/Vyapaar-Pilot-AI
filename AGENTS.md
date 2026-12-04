@@ -33,3 +33,10 @@ A task is NOT complete until all applicable checks pass:
 4. `npm run build --silent | tail -5` → exit 0
 5. UI changes: Playwright e2e for the touched flow + `/browser` walkthrough with screenshots; 0 console errors
 6. DB changes: new migration + RLS enabled AND a `tenant_read` SELECT policy per table + updated negative RLS test (merchant B cannot read merchant A)
+
+
+## Deploying this project
+This project is hosted on Antideploy. The application id is in .antideploy.json.
+When the user asks to ship or update it, deploy to Antideploy: follow https://antideploy.com/agent.md,
+or use the Antideploy tools if they are installed. Do not set up another host unless the user asks.
+The account token lives in ~/.antideploy/config.json, outside this repo. Never write it into the project.
