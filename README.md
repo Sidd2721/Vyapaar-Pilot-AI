@@ -1,5 +1,7 @@
 # VyaparPilot AI — VANIK (वणिक्) v1.4
 
+**Live Demo:** https://vyapaar-pilot-ai.antideploy.app (hosted on Antideploy; `.antideploy.json`)
+
 **VyaparPilot AI** (powered by the **VANIK** trust engine) is an explainable agentic AI business assistant for Indian retail merchants. A merchant asks a question in English or Hinglish → a bounded ReAct orchestrator (`src/lib/orchestrator/`) runs 5 strictly typed SQL tools → the pure TypeScript **`vanik-brain`** kernel (`src/lib/vanik-brain/`) computes every financial figure with zero LLM math → a top-to-bottom **Evidence Graph** records provenance and passes a hard **`citationGate()`** → growth campaign drafts execute **only** after hash-verified, 15-minute-expiring merchant approval → every state transition lands in an append-only **`audit_log`**.
 
 > **Synthetic Data & Honesty Notice:** All preloaded merchant records, transaction ledgers, inventory events, and approval drafts are **seeded synthetic data** (DPDP-safe, zero real customer PII). Campaign projections from **Simulate +7d** are explicitly marked **`Simulated`** (`status: "SIMULATED"`), and cached transcripts are badged **`REPLAY`**.
@@ -32,6 +34,7 @@
 
 ```text
 ├── AGENTS.md                        # Always-on project rules & Definition of Done
+├── .antideploy.json                 # Antideploy application ID & deploy note marker
 ├── CLAIMS_LEDGER.md                 # Auditable claims ledger (every number → reproduce-with command)
 ├── DEMO_DATA_GUIDE.md               # 60-second judge demo, CSV importer & S4–S7 richness walkthroughs
 ├── package.json                     # Scripts: dev, build, start, typecheck, lint, test, seed, import-data, eval, smoke
